@@ -1,0 +1,109 @@
+<div class="flex h-screen w-full bg-zinc-950 overflow-hidden font-sans text-zinc-300">
+
+    <div class="w-8 sm:w-16 flex-shrink-0">
+        <app-sidenav></app-sidenav>
+    </div>
+
+    <div class="flex-1 flex items-start justify-center overflow-y-auto p-4 pt-16">
+
+        <section
+            class="w-full max-w-4xl flex flex-col items-center bg-black/60 backdrop-blur-md p-2 rounded-2xl border border-zinc-800/50 shadow-2xl">
+
+            <h2 class="text-3xl font-bold mb-4 mt-2 px-4 text-red-500 tracking-wider text-center">Zona de Batalla</h2>
+
+            <button (click)="buscarEnemigo()" [disabled]="cargando || atacando"
+                class="bg-red-700 hover:bg-red-600 text-white font-bold cursor-pointer py-3 px-12 mx-2 rounded shadow-[0_0_15px_rgba(220,38,38,0.5)] transition-all transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed">
+                {{ cargando ? 'Explorando...' : 'Buscar Enemigo' }}
+            </button>
+
+            <div *ngIf="mensajeError"
+                class="mt-4 bg-red-900/50 border border-red-500 text-red-200 px-4 py-3 rounded w-full text-center">
+                {{ mensajeError }}
+            </div>
+
+            <div *ngIf="enemigoActual"
+                class="mt-4 bg-slate-800 border-2 border-slate-700 rounded-lg shadow-2xl p-4 w-full text-center">
+
+                <div class="text-red-400 text-xs font-bold uppercase tracking-widest mb-2 animate-pulse">
+                    ¡{{ enemigoActual.tipo }}!
+                </div>
+
+                <h3 class="text-3xl font-extrabold text-gray-100 mb-2 drop-shadow-md">
+                    Un salvaje <span class="text-red-500">{{ enemigoActual.texto }}</span> ha aparecido
+                </h3>
+
+                <div class="flex justify-between items-center mb-4 px-8 font-mono text-lg">
+                    <div class="text-green-400">Tu HP: {{ vidaJugador }}</div>
+                    <div class="text-red-400">Enemigo HP: {{ enemigoActual.vida }}</div>
+                </div>
+
+                <div class="flex justify-around bg-slate-950 p-4 rounded-md border border-slate-800 mx-auto max-w-2xl">
+                    <div class="flex flex-col items-center px-4">
+                        <span class="text-blue-400 font-bold text-2xl">+{{ enemigoActual.exp }}</span>
+                        <span class="text-slate-500 text-xs uppercase font-bold mt-1">Exp</span>
+                    </div>
+                    <div class="flex flex-col items-center px-4">
+                        <span class="text-yellow-400 font-bold text-2xl">+{{ enemigoActual.oro }}</span>
+                        <span class="text-slate-500 text-xs uppercase font-bold mt-1">Oro</span>
+                    </div>
+                </div>
+
+                <div *ngIf="resultadoTurno"
+                    class="mt-4 p-4 bg-zinc-900 border border-zinc-700 rounded text-zinc-300 text-left">
+
+                    <div *ngIf="resultadoTurno.esquivoAtaque" class="text-center mb-2">
+                        <span class="text-green-400 font-bold text-lg animate-bounce inline-block">
+                            ¡Has esquivado el ataque!
+                        </span>
+                    </div>
+
+                    <p class="italic text-center mb-3">{{ resultadoTurno.mensaje }}</p>
+
+                    <div *ngIf="!resultadoTurno.batallaTerminada"
+                        class="flex justify-center gap-6 text-sm font-mono bg-black/50 p-2 rounded">
+                        <span *ngIf="resultadoTurno.danioAlEnemigo > 0" class="text-blue-400">
+                            Daño causado: {{ resultadoTurno.danioAlEnemigo }}
+                        </span>
+                        <span *ngIf="resultadoTurno.danioAlJugador > 0" class="text-red-500">
+                            Daño recibido: {{ resultadoTurno.danioAlJugador }}
+                        </span>
+                    </div>
+
+                    <div *ngIf="resultadoTurno.batallaTerminada && resultadoTurno.victoria"
+                        class="mt-4 p-4 bg-emerald-900/20 border border-emerald-600 rounded-lg text-center">
+                        <h3 class="text-yellow-400 font-bold text-2xl drop-shadow-md mb-2">¡Batalla Ganada!</h3>
+                        <p class="text-emerald-400 font-bold text-lg">
+                            +{{ resultadoTurno.expObtenida }} EXP | +{{ resultadoTurno.oroObtenido }} Oro
+                        </p>
+
+                        <div *ngIf="resultadoTurno.subioNivel" class="mt-4 border-t border-emerald-700/50 pt-4">
+                            <p class="text-yellow-300 font-extrabold text-xl animate-pulse">
+                                ✨ ¡Nivel {{ resultadoTurno.nuevoNivel }} Alcanzado! ✨
+                            </p>
+                            <p class="text-green-400 text-sm mt-1">Salud y energía restauradas al máximo.</p>
+                        </div>
+                    </div>
+
+                    <div *ngIf="resultadoTurno.batallaTerminada && !resultadoTurno.victoria"
+                        class="mt-4 p-4 bg-red-950/50 border border-red-700 rounded-lg text-center">
+                        <h3 class="text-red-500 font-bold text-xl uppercase tracking-widest drop-shadow-md">Has caído en
+                            combate</h3>
+                        <p class="text-red-300 text-sm mt-2">Debes esperar para recuperarte o usar un objeto.</p>
+                    </div>
+
+                </div>
+
+                <div class="mt-4 max-w-2xl mx-auto">
+                    <button *ngIf="enemigoActual.vida > 0 && (!resultadoTurno || !resultadoTurno.batallaTerminada)"
+                        (click)="atacar()" [disabled]="atacando || vidaJugador <= 0"
+                        class="w-full cursor-pointer bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 px-4 rounded border border-slate-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                        {{ atacando ? 'Calculando impacto...' : '¡Atacar!' }}
+                    </button>
+                </div>
+
+            </div>
+
+        </section>
+
+    </div>
+</div>

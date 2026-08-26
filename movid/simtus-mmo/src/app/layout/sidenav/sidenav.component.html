@@ -1,0 +1,104 @@
+<div class="relative min-h-screen bg-slate-950 font-['Poppins',sans-serif]">
+  
+  <div class="fixed top-0 left-0 h-full bg-[#11101d] py-[6px] px-[14px] z-[99] transition-all duration-500 ease-in-out"
+       [ngClass]="isOpen ? 'w-[250px]' : 'w-[78px]'">
+       
+    <div class="h-[60px] flex items-center relative">
+      <i class="bx bxl-c-plus-plus mt-8 text-white h-[60px] min-w-[50px] text-[28px] text-center leading-[60px] transition-all duration-500"
+         [ngClass]="isOpen ? 'opacity-100' : 'opacity-0'"></i>
+         
+      <div class="text-white mt-8 text-[20px] font-semibold transition-all duration-500 whitespace-nowrap"
+           [ngClass]="isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'">
+        Simtus RPG
+      </div>
+      
+      <i class="bx text-white mt-4 text-[36px] cursor-pointer transition-all duration-500 absolute top-1/2 -translate-y-1/2 text-center h-[40px] min-w-[50px] leading-[60px]"
+         [ngClass]="isOpen ? 'bx-menu-alt-right mt-4 right-0' : 'bx-menu right-0'"
+         (click)="toggleSidebar()"></i>
+    </div>
+
+    <ul class="mt-[20px] h-full flex flex-col space-y-2">
+
+      <li class="relative list-none group">
+        <button (click)="seleccionarOpcion('perfil')" 
+                class="flex h-[50px] w-full rounded-xl items-center bg-[#262437] hover:bg-white group text-left transition-all duration-400 cursor-pointer">
+          <i class="bx bx-user mt-8 text-white h-[50px] min-w-[50px] text-[18px] text-center leading-[50px] rounded-xl group-hover:text-[#11101d] transition-all duration-500 "></i>
+          <span class="text-white text-[15px] font-normal whitespace-nowrap transition-all duration-400 group-hover:text-[#11101d]"
+                [ngClass]="isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'">Perfil</span>
+        </button>
+      </li>
+
+      <li class="relative list-none group">
+        <button (click)="seleccionarOpcion('explorar')" 
+                class="flex h-[50px] w-full rounded-xl items-center bg-[#262437] hover:bg-white group text-left transition-all duration-400 cursor-pointer">
+          <i class="bx bx-walk mt-8 text-white h-[50px] min-w-[50px] text-[18px] text-center leading-[50px] rounded-xl group-hover:text-[#11101d] transition-all duration-500"></i>
+          <span class="text-white text-[15px] font-normal whitespace-nowrap transition-all duration-400 group-hover:text-[#11101d]"
+                [ngClass]="isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'">Explorar</span>
+        </button>
+      </li>
+
+      <li class="relative list-none group">
+        <button (click)="seleccionarOpcion('inventario')" 
+                class="flex h-[50px] w-full rounded-xl items-center bg-[#262437] hover:bg-white group text-left transition-all duration-400 cursor-pointer">
+          <i class="bx bx-briefcase mt-8 text-white h-[50px] min-w-[50px] text-[18px] text-center leading-[50px] rounded-xl group-hover:text-[#11101d] transition-all duration-500 "></i>
+          <span class="text-white text-[15px] font-normal whitespace-nowrap transition-all duration-400 group-hover:text-[#11101d]"
+                [ngClass]="isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'">Mochila</span>
+        </button>
+      </li>
+
+      <li class="relative list-none group">
+        <button (click)="seleccionarOpcion('batalla')" 
+                class="flex h-[50px] w-full rounded-xl items-center bg-[#262437] hover:bg-white group text-left transition-all duration-400 cursor-pointer">
+          <i class="bx bx-target-lock mt-8 text-white h-[50px] min-w-[50px] text-[18px] text-center leading-[50px] rounded-xl group-hover:text-[#11101d] transition-all duration-500 "></i>
+          <span class="text-white text-[15px] font-normal whitespace-nowrap transition-all duration-400 group-hover:text-[#11101d]"
+                [ngClass]="isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'">Batalla</span>
+        </button>
+      </li>
+
+      <li class="relative list-none group">
+        <button (click)="seleccionarOpcion('clasificatoria')" 
+                class="flex h-[50px] w-full rounded-xl items-center bg-[#262437] hover:bg-white group text-left transition-all duration-400 cursor-pointer">
+          <i class="bx bx-trophy mt-8 text-white h-[50px] min-w-[50px] text-[18px] text-center leading-[50px] rounded-xl group-hover:text-[#11101d] transition-all duration-500 "></i>
+          <span class="text-white text-[15px] font-normal whitespace-nowrap transition-all duration-400 group-hover:text-[#11101d]"
+                [ngClass]="isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'">Clasificatoria</span>   
+          </button>        
+      </li>
+
+      <li class="relative list-none group">
+        <button (click)="seleccionarOpcion('tienda')" 
+                class="flex h-[50px] w-full rounded-xl items-center bg-[#262437] hover:bg-white group text-left transition-all duration-400 cursor-pointer">
+          <i class="bx bx-user mt-8 text-white h-[50px] min-w-[50px] text-[18px] text-center leading-[50px] rounded-xl group-hover:text-[#11101d] transition-all duration-500 "></i>
+          <span class="text-white text-[15px] font-normal whitespace-nowrap transition-all duration-400 group-hover:text-[#11101d]"
+                [ngClass]="isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'">Tienda</span>
+        </button>
+      </li>
+
+      <li (click)="seleccionarOpcion('salir')" class="fixed bottom-0 left-0 h-[60px] px-[16px] py-[10px] bg-[#1d1b31] transition-all duration-500 overflow-hidden flex items-center"
+          [ngClass]="isOpen ? 'w-[250px]' : 'w-[78px]'">
+        <div class="flex items-center flex-nowrap w-full">
+          <div class="h-[30px] min-w-[40px] bg-gray-600 rounded-md mr-[10px] flex items-center justify-center text-white">
+             <i class="bx bx-user"></i>
+          </div>
+          <div class="flex-col" [ngClass]="isOpen ? 'opacity-100' : 'opacity-0'">
+            <div class="text-white text-[15px] whitespace-nowrap">Salir</div>
+          </div>
+        </div>
+        <i class="bx bx-log-out text-white absolute top-1/2 mt-5 -translate-x-0.5 -translate-y-1/2 right-0 h-[70px] text-[30px] text-center leading-[60px] transition-all duration-500 hover:text-red-400 cursor-pointer"
+           [ngClass]="isOpen ? 'w-[50px] bg-transparent' : 'w-full bg-[#1d1b31]'"></i>
+      </li>
+      
+
+
+      
+    </ul>
+  </div>
+
+  <section class="relative min-h-screen transition-all duration-500 ease-in-out z-[2]"
+         [style.marginLeft.px]="isOpen ? 250 : 78"
+         [style.width]="isOpen ? 'calc(100% - 250px)' : 'calc(100% - 78px)'">
+    
+    <ng-content></ng-content>
+
+  </section>
+
+</div>

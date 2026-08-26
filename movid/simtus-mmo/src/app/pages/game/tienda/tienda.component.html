@@ -1,0 +1,82 @@
+<div class="flex min-h-screen bg-zinc-950 text-zinc-200">
+
+  <app-sidenav></app-sidenav>
+
+  <main class="flex-1 p-8">
+
+    <div class="flex items-center justify-between border-b border-zinc-800 pb-4 mb-8">
+      <div>
+        <h1 class="text-3xl font-bold text-amber-500 tracking-wider">Mercado de la Ciudad</h1>
+        <p class="mt-2 text-lg transition-colors duration-300 font-medium" [ngClass]="colorMensaje">
+          {{ mensajeTienda }}
+        </p>
+      </div>
+
+
+      <div class="bg-zinc-900 border border-amber-600/30 rounded-lg p-4 flex items-center gap-3">
+        <div class="w-10 h-10 bg-amber-500/10 rounded-full flex items-center justify-center">
+          <span class="text-2xl">💰</span>
+        </div>
+        <div>
+          <p class="text-sm text-zinc-400">Tu Oro</p>
+          <p class="text-xl font-bold text-amber-400">
+            {{ jugadorActual?.oro || 0 }}
+          </p>
+        </div>
+      </div>
+    </div>
+
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+
+
+      <div *ngFor="let item of itemsEnVenta"
+        class="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden hover:border-amber-500/50 transition-all">
+
+        <div class="p-5 flex flex-col h-full">
+
+          <div class="flex justify-between items-start mb-3">
+            <h3 class="text-lg font-bold text-zinc-100">{{ item.nombre }}</h3>
+            <span class="text-xs font-semibold px-2 py-1 bg-zinc-800 rounded-md text-amber-300">
+              {{ item.rareza }}
+            </span>
+          </div>
+
+
+          <div class="grid grid-cols-2 gap-2 mb-4 text-sm">
+            <div *ngIf="item.poder > 0" class="bg-red-950/30 text-red-400 p-2 rounded">
+              ⚔️ Poder: +{{ item.poder }}
+            </div>
+            <div *ngIf="item.defensa > 0" class="bg-blue-950/30 text-blue-400 p-2 rounded">
+              🛡️ Defensa: +{{ item.defensa }}
+            </div>
+            <div *ngIf="item.generarVida > 0" class="bg-green-950/30 text-green-400 p-2 rounded">
+              ❤️ Vida: +{{ item.generarVida }}
+            </div>
+          </div>
+
+          <p class="text-zinc-500 text-sm mb-6 flex-1 italic">
+            "{{ item.descripcion }}"
+          </p>
+
+          <div class="mt-auto">
+            <button (click)="comprarItem(item)" [disabled]="procesandoCompra"
+              class="w-full flex items-center justify-center gap-2 py-3 rounded-lg font-bold transition-colors"
+              [ngClass]="{
+                'bg-amber-600 hover:bg-amber-500 text-zinc-950': jugadorActual?.oro >= item.precio && !procesandoCompra,
+                'bg-zinc-800 text-zinc-500 cursor-not-allowed': jugadorActual?.oro < item.precio || procesandoCompra
+              }">
+              <span *ngIf="procesandoCompra">Comprando...</span>
+              <ng-container *ngIf="!procesandoCompra">
+                <span>Comprar</span>
+                <span class="text-black/70">•</span>
+                <span>{{ item.precio }} 💰</span>
+              </ng-container>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
