@@ -10,7 +10,3 @@ export interface Item {
   tipo: string;
 }
 
-export interface ConsumirRequest {
-  personajeNombre: string;
-  itemNombre: string;
-}

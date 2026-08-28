@@ -15,6 +15,9 @@ import { ToastModule } from "primeng/toast";
 
 import { Item } from "../../../core/interfaces/item.interface";
 
+import { InventarioService } from "../../../core/services/inventarioService"; 
+import { EquiparRequest, ConsumirRequest } from "../../../core/interfaces/inventario.interface"; 
+
 @Component({
   selector: "app-inventario",
   standalone: true,
@@ -29,9 +32,10 @@ export class InventarioComponent implements OnInit {
   listaItems: Item[] = [];
   cargando: boolean = true;
 
-  private http = inject(HttpClient);
+ private inventarioService = inject(InventarioService);
   private cdr = inject(ChangeDetectorRef);
   private messageService = inject(MessageService);
+
   ngOnInit() {
     if (!this.nombreJugador) {
       const datosGuardados = localStorage.getItem("usuarioDatos");
@@ -55,10 +59,7 @@ export class InventarioComponent implements OnInit {
   obtenerInventario() {
     this.cargando = true;
 
-    this.http.get<any[]>(
-      `https://localhost:7131/api/personaje/inventario/${this.nombreJugador}`,
-    )
-      .subscribe({
+    this.inventarioService.getInventario(this.nombreJugador!).subscribe({
         next: (items) => {
           this.listaItems = items;
           this.cargando = false;
@@ -83,13 +84,12 @@ export class InventarioComponent implements OnInit {
       player.vida = Math.min(100, player.vida + item.generarVida);
       localStorage.setItem("usuarioDatos", JSON.stringify(player));
 
-      const payload = {
-        personajeNombre: this.nombreJugador,
+      const payload:ConsumirRequest = {
+        personajeNombre: this.nombreJugador!,
         itemId: item.id,
       };
 
-      this.http.post("https://localhost:7131/api/personaje/comida", payload)
-        .subscribe({
+     this.inventarioService.usarComida(payload).subscribe({
           next: () => {
             this.messageService.add({
               severity: "success",
@@ -128,15 +128,12 @@ export class InventarioComponent implements OnInit {
       return;
     }
 
-    const request = {
-      personajeNombre: nombrePersonaje,
+    const request: EquiparRequest = {
+      personajeNombre: nombrePersonaje!,
       itemId: item.id,
     };
 
-    this.http.post(
-      "https://localhost:7131/api/personaje/inventario/equipar",
-      request,
-    ).subscribe({
+  this.inventarioService.equiparItem(request).subscribe({
       next: (res: any) => {
         this.messageService.add({
           severity: "success",
@@ -150,7 +147,6 @@ export class InventarioComponent implements OnInit {
         if (datosGuardados) {
           const usuarioObj = JSON.parse(datosGuardados);
 
-          // Creamos el objeto tal como lo espera tu Perfil
           const nuevoEquipo = {
             id: item.id,
             nombre: item.itemNombre || item.nombre,
@@ -184,13 +180,12 @@ export class InventarioComponent implements OnInit {
   desequiparItem(item: any) {
     if (!this.nombreJugador || this.nombreJugador === "Invitado") return;
 
-    const payload = {
-      personajeNombre: this.nombreJugador,
+    const payload: EquiparRequest = {
+      personajeNombre: this.nombreJugador!,
       itemId: item.id,
     };
 
-    this.http.post("https://localhost:7131/api/personaje/desequipar", payload)
-      .subscribe({
+   this.inventarioService.desequiparItem(payload).subscribe({
         next: () => {
           this.messageService.add({
             severity: "info",

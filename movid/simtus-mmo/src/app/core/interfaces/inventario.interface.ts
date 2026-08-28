@@ -1,5 +1,10 @@
 export interface EquiparRequest {
   personajeNombre: string;
-  itemNombre: string; 
+  itemId: string; 
   ranura?: string;    
+}
+
+export interface ConsumirRequest {
+  personajeNombre: string;
+  itemId: string;
 }
