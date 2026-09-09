@@ -132,6 +132,51 @@ namespace JuegoApi.Controllers
             return Ok(new { mensaje = resultado.Mensaje });
         }
 
+        [HttpGet("{nombre}")]
+        public async Task<IActionResult> ObtenerPersonajePorNombre(string nombre)
+        {
+            try
+            {
+                using (var conexion = new SqliteConnection(_connectionString))
+                {
+                    await conexion.OpenAsync();
+                    using var cmd = conexion.CreateCommand();
+
+                    cmd.CommandText = "SELECT * FROM Personajes WHERE nombre = @nombre LIMIT 1;";
+                    cmd.Parameters.AddWithValue("@nombre", nombre);
+
+                    using (var reader = await cmd.ExecuteReaderAsync())
+                    {
+                        if (await reader.ReadAsync())
+                        {
+                            return Ok(new
+                            {
+                                Nombre = reader["nombre"].ToString(),
+                                Nivel = Convert.ToInt32(reader["nivel"]),
+                                Oro = Convert.ToInt32(reader["oro"]),
+                                Experiencia = Convert.ToInt32(reader["experiencia"]),
+                                Experiencia_Max = Convert.ToInt32(reader["experiencia_max"]),
+                                Pasos = Convert.ToInt32(reader["pasos"]),
+                                Tipo = reader["tipo"] != DBNull.Value ? reader["tipo"].ToString() : "Guerrero",
+                                Fuerza = Convert.ToInt32(reader["fuerza"]),
+                                Agilidad = Convert.ToInt32(reader["agilidad"]),
+                                Defensa = Convert.ToInt32(reader["defensa"]),
+                                Vida = Convert.ToInt32(reader["vida"])
+                            });
+                        }
+                        else
+                        {
+                            return NotFound(new { error = "Personaje no encontrado" });
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { error = $"Error al buscar personaje: {ex.Message}" });
+            }
+        }
+
         [HttpGet("Clasificacion")]
         public async Task<IActionResult> ObtenerClasificacion()
         {
