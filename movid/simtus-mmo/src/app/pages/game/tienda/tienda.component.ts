@@ -1,81 +1,146 @@
-import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
-import { SidenavComponent } from '../../../layout/sidenav/sidenav.component';
-import { ItemTienda, AgregarItemRequest} from '../../../core/interfaces/tienda.interface';
+import {
+  ChangeDetectorRef,
+  Component,
+  inject,
+  Input,
+  OnInit,
+} from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { RouterModule } from "@angular/router";
+import { SidenavComponent } from "../../../layout/sidenav/sidenav.component";
+
+import { MessageService } from "primeng/api";
+import { ToastModule } from "primeng/toast";
+
+import { Tienda } from "../../../core/interfaces/tienda.interface";
+import { TiendaService } from "../../../core/services/tiendaService";
+import { PersonajeService } from "../../../core/services/personajeService";
 
 @Component({
-  selector: 'app-tienda',
+  selector: "app-tienda",
   standalone: true,
-  imports: [CommonModule, SidenavComponent],
-  templateUrl: './tienda.component.html'
+  imports: [CommonModule, RouterModule, SidenavComponent, ToastModule],
+  providers: [MessageService],
+  templateUrl: "./tienda.component.html",
 })
 export class TiendaComponent implements OnInit {
-  private http = inject(HttpClient);
+  @Input()
+  nombreJugador: string | null = "";
+  articulos: Tienda[] = [];
+  cargando: boolean = true;
+
+  private tiendaService = inject(TiendaService);
   private cdr = inject(ChangeDetectorRef);
 
-  jugadorActual: any = null;
-  mensajeTienda: string = 'Bienvenido a mi tienda, viajero. ¿Qué buscas hoy?';
-  colorMensaje: string = 'text-zinc-400';
-  procesandoCompra: boolean = false;
-
-  itemsEnVenta: ItemTienda[] = [
-    { nombre: 'Poción Menor', tipo: 'Consumible', rareza: 'Común', precio: 50, poder: 0, defensa: 0, generarVida: 30, descripcion: 'Recupera 30 de vida instantáneamente.' },
-    { nombre: 'Espada de Hierro', tipo: 'Arma', rareza: 'Poco Común', precio: 150, poder: 10, defensa: 0, generarVida: 0, descripcion: 'Una espada básica pero confiable.' },
-    { nombre: 'Escudo de Madera', tipo: 'Defensa', rareza: 'Común', precio: 100, poder: 0, defensa: 5, generarVida: 0, descripcion: 'Útil para detener ataques débiles.' },
-    { nombre: 'Amuleto del Lobo', tipo: 'Accesorio', rareza: 'Épico', precio: 500, poder: 15, defensa: 10, generarVida: 0, descripcion: 'Otorga el poder de la bestia a quien lo porta.' }
-  ];
+  constructor(
+    private personajeService: PersonajeService, 
+    private messageService: MessageService
+  ) {}
 
   ngOnInit() {
-    this.cargarDatosUsuario();
-  }
+    if (!this.nombreJugador) {
+      const datosGuardados = localStorage.getItem("usuarioDatos");
+      if (datosGuardados) {
+        const usuario = JSON.parse(datosGuardados);
+        this.nombreJugador = usuario.nombre;
+      }
+    }
 
-  cargarDatosUsuario() {
-    const datosGuardados = localStorage.getItem('usuarioDatos');
-    if (datosGuardados) {
-      this.jugadorActual = JSON.parse(datosGuardados);
-      if (this.jugadorActual.oro === undefined) this.jugadorActual.oro = 0;
+    if (
+      this.nombreJugador && this.nombreJugador !== "Cargando..." &&
+      this.nombreJugador !== "Invitado"
+    ) {
+      this.obtenerArticulos();
+    } else {
+      this.cargando = false;
+      console.warn("No hay jugador válido para mostrar la tienda.");
     }
   }
 
-  comprarItem(item: ItemTienda) {
-    if (!this.jugadorActual || this.procesandoCompra) return;
+  async obtenerArticulos() {
+    this.cargando = true;
+    try {
+      this.articulos = await this.tiendaService.getArticulosTienda();
+    } catch (err: any) {
+      console.error("Error al cargar la tienda", err);
+      this.messageService.add({
+        severity: "error",
+        summary: "Error",
+        detail: "No se pudieron cargar los artículos de la tienda.",
+      });
+    } finally {
+      this.cargando = false;
+      this.cdr.detectChanges();
+    }
+  }
 
-    if (this.jugadorActual.oro < item.precio) {
-      this.mostrarMensaje(`No tienes suficiente oro para comprar ${item.nombre}.`, 'text-red-500');
+  async comprarItem(item: Tienda) {
+    if (!this.nombreJugador || this.nombreJugador === "Invitado") {
+      this.messageService.add({
+        severity: "warn",
+        summary: "Atención",
+        detail: "Debes iniciar sesión con un personaje para comprar.",
+      });
       return;
     }
 
-    this.procesandoCompra = true;
-    this.mostrarMensaje(`Comprando ${item.nombre}...`, 'text-yellow-400');
+    try {
+      const payload = {
+        personajeNombre: this.nombreJugador,
+        itemId: item.id,
+        itemNombre: item.nombre
+      };
 
-    const request: AgregarItemRequest = {
-      personajeNombre: this.jugadorActual.nombre,
-      itemNombre: item.nombre
-    };
+      await this.tiendaService.comprarArticulo(payload);
 
-  
-    //ESTO ESTA MAL TIENES QUE CREAR UNA CLASE O CARPETA SERVICIO BUSCA EN YOUTUBE Llamamos al endpoint que ya tienes en InventarioController
-    this.http.post('https://localhost:7131/api/personaje/inventario/agregar', request)
-      .subscribe({
-        next: () => {
-          this.jugadorActual.oro -= item.precio;
-          localStorage.setItem('usuarioDatos', JSON.stringify(this.jugadorActual));
-          
-          this.mostrarMensaje(`¡Has comprado ${item.nombre} con éxito!`, 'text-green-500');
-          this.procesandoCompra = false;
-          this.cdr.detectChanges();
-        },
-        error: (err) => {
-          this.mostrarMensaje(err.error?.error || 'Hubo un error al guardar el objeto en el servidor.', 'text-red-500');
-          this.procesandoCompra = false;
-          this.cdr.detectChanges();
-        }
+      this.messageService.add({
+        severity: "success",
+        summary: "¡Compra Exitosa!",
+        detail: `Has adquirido ${item.nombre} por ${item.precio.toLocaleString('es-CO')} monedas.`,
       });
+
+      this.cdr.detectChanges();
+    } catch (err: any) {
+      console.error("Error al comprar el ítem:", err);
+      const mensajeRechazo = err.error?.error || err.error || "No se pudo completar la compra.";
+      
+      this.messageService.add({
+        severity: "error",
+        summary: "Error de Compra",
+        detail: mensajeRechazo,
+      });
+    }
   }
 
-  mostrarMensaje(texto: string, color: string) {
-    this.mensajeTienda = texto;
-    this.colorMensaje = color;
+ async reclamarManzana() {
+    if (!this.nombreJugador || this.nombreJugador === "Invitado") {
+      this.messageService.add({
+        severity: "warn",
+        summary: "Atención",
+        detail: "Debes iniciar sesión con un personaje para reclamar la manzana.",
+      });
+      return;
+    }
+
+    try {
+      const respuesta = await this.tiendaService.reclamarManzanaGratis(this.nombreJugador);
+
+      this.messageService.add({
+        severity: "success",
+        summary: "¡Manzana Obtenida!",
+        detail: "¡Has reclamado tu manzana gratis!",
+      });
+
+      this.cdr.detectChanges();
+    } catch (err: any) {
+      console.error("Error al reclamar la manzana:", err);
+      const mensajeError = err.error?.error || err.error?.Mensaje || "Aún no puedes reclamar la manzana. Vuelve más tarde.";
+
+      this.messageService.add({
+        severity: "warn",
+        summary: "Aún no",
+        detail: mensajeError,
+      });
+    }
   }
 }

@@ -1,82 +1,105 @@
-<div class="flex min-h-screen bg-zinc-950 text-zinc-200">
+<p-toast></p-toast>
 
+<div class="flex min-h-screen bg-slate-950 text-slate-100 font-sans">
   <app-sidenav></app-sidenav>
 
-  <main class="flex-1 p-8">
+  <main class="flex-1 p-4 md:p-8 max-w-7xl mx-auto w-full">
 
-    <div class="flex items-center justify-between border-b border-zinc-800 pb-4 mb-8">
-      <div>
-        <h1 class="text-3xl font-bold text-amber-500 tracking-wider">Mercado de la Ciudad</h1>
-        <p class="mt-2 text-lg transition-colors duration-300 font-medium" [ngClass]="colorMensaje">
-          {{ mensajeTienda }}
-        </p>
-      </div>
+    <header class="text-center mb-8">
+      <h1
+        class="text-4xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600 tracking-wider uppercase drop-shadow-md">
+        Tienda de Objetos
+      </h1>
+      <p class="text-slate-400 text-sm mt-2">
+        Equípate con los mejores artículos para tus batallas o reclama tus recompensas gratuitas.
+      </p>
+    </header>
 
+    <section
+      class="bg-gradient-to-r from-emerald-950/90 via-emerald-900/60 to-slate-900 border border-emerald-500/40 rounded-2xl p-6 mb-10 shadow-[0_0_20px_rgba(16,185,129,0.15)] flex flex-col md:flex-row items-center justify-between gap-6 transition-all hover:border-emerald-500/60">
 
-      <div class="bg-zinc-900 border border-amber-600/30 rounded-lg p-4 flex items-center gap-3">
-        <div class="w-10 h-10 bg-amber-500/10 rounded-full flex items-center justify-center">
-          <span class="text-2xl">💰</span>
+      <div class="flex items-center gap-5">
+        <div
+          class="flex items-center justify-center w-16 h-16 rounded-2xl bg-emerald-950/80 border border-emerald-500/30 text-4xl shadow-inner shrink-0">
+          🍎
         </div>
         <div>
-          <p class="text-sm text-zinc-400">Tu Oro</p>
-          <p class="text-xl font-bold text-amber-400">
-            {{ jugadorActual?.oro || 0 }}
-          </p>
-        </div>
-      </div>
-    </div>
-
-
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-
-
-      <div *ngFor="let item of itemsEnVenta"
-        class="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden hover:border-amber-500/50 transition-all">
-
-        <div class="p-5 flex flex-col h-full">
-
-          <div class="flex justify-between items-start mb-3">
-            <h3 class="text-lg font-bold text-zinc-100">{{ item.nombre }}</h3>
-            <span class="text-xs font-semibold px-2 py-1 bg-zinc-800 rounded-md text-amber-300">
-              {{ item.rareza }}
+          <div class="flex items-center gap-2">
+            <h2 class="text-xl font-bold text-emerald-400 tracking-wide">
+              Manzana de Cortesía
+            </h2>
+            <span
+              class="bg-emerald-500/20 text-emerald-300 text-xs font-semibold px-2.5 py-0.5 rounded-full border border-emerald-500/30">
+              Gratis
             </span>
           </div>
-
-
-          <div class="grid grid-cols-2 gap-2 mb-4 text-sm">
-            <div *ngIf="item.poder > 0" class="bg-red-950/30 text-red-400 p-2 rounded">
-              ⚔️ Poder: +{{ item.poder }}
-            </div>
-            <div *ngIf="item.defensa > 0" class="bg-blue-950/30 text-blue-400 p-2 rounded">
-              🛡️ Defensa: +{{ item.defensa }}
-            </div>
-            <div *ngIf="item.generarVida > 0" class="bg-green-950/30 text-green-400 p-2 rounded">
-              ❤️ Vida: +{{ item.generarVida }}
-            </div>
-          </div>
-
-          <p class="text-zinc-500 text-sm mb-6 flex-1 italic">
-            "{{ item.descripcion }}"
+          <p class="text-slate-300 text-sm mt-1">
+            Restaura salud a tu personaje. Reclamable una vez cada 20 minutos.
           </p>
-
-          <div class="mt-auto">
-            <button (click)="comprarItem(item)" [disabled]="procesandoCompra"
-              class="w-full flex items-center justify-center gap-2 py-3 rounded-lg font-bold transition-colors"
-              [ngClass]="{
-                'bg-amber-600 hover:bg-amber-500 text-zinc-950': jugadorActual?.oro >= item.precio && !procesandoCompra,
-                'bg-zinc-800 text-zinc-500 cursor-not-allowed': jugadorActual?.oro < item.precio || procesandoCompra
-              }">
-              <span *ngIf="procesandoCompra">Comprando...</span>
-              <ng-container *ngIf="!procesandoCompra">
-                <span>Comprar</span>
-                <span class="text-black/70">•</span>
-                <span>{{ item.precio }} 💰</span>
-              </ng-container>
-            </button>
-          </div>
         </div>
       </div>
 
+      <button (click)="reclamarManzana()"
+        class="w-full md:w-auto bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-8 rounded-xl border-b-4 border-emerald-800 hover:border-emerald-700 active:border-b-0 active:translate-y-1 transition-all duration-150 shadow-lg flex items-center justify-center gap-2 group whitespace-nowrap">
+        <span>Reclamar Ahora</span>
+        <span class="group-hover:translate-x-1 transition-transform">🎁</span>
+      </button>
+
+    </section>
+
+    <div *ngIf="cargando" class="flex flex-col items-center justify-center py-20 gap-4">
+      <div class="w-12 h-12 border-4 border-amber-500/30 border-t-amber-500 rounded-full animate-spin"></div>
+      <p class="text-lg font-medium text-amber-400 animate-pulse">
+        Cargando artículos de la tienda...
+      </p>
     </div>
+
+    <div *ngIf="!cargando && (!nombreJugador || nombreJugador === 'Invitado')"
+      class="bg-slate-900/80 border border-slate-800 rounded-2xl p-8 text-center max-w-lg mx-auto my-12">
+      <div class="text-5xl mb-4">🛡️</div>
+      <h3 class="text-xl font-bold text-slate-200 mb-2">Sin personaje seleccionado</h3>
+      <p class="text-slate-400 text-sm mb-6">
+        Por favor, selecciona un personaje para poder realizar compras y reclamar objetos en la tienda.
+      </p>
+    </div>
+
+    <div *ngIf="!cargando && articulos.length > 0"
+      class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+
+      <div *ngFor="let item of articulos"
+        class="bg-slate-900/90 border border-slate-800 hover:border-amber-500/50 rounded-2xl p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_25px_rgba(245,158,11,0.1)] group">
+
+        <div>
+
+          <h3 class="text-lg font-bold text-slate-100 group-hover:text-amber-400 transition-colors">
+            {{ item.nombre }}
+          </h3>
+          <p class="text-slate-400 text-xs mt-1 line-clamp-2 min-h-[32px]">
+            {{ item.descripcion || 'Objeto especial para equipar o usar en combate.' }}
+          </p>
+        </div>
+
+
+        <div class="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-1.5 font-bold text-amber-400">
+            <span>🪙</span>
+            <span class="text-lg">{{ item.precio | number }}</span>
+          </div>
+
+          <button (click)="comprarItem(item)"
+            class="bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold py-2 px-4 rounded-lg text-sm transition-all duration-150 active:scale-95 shadow-md flex items-center gap-1 cursor-pointer">
+            <span>Comprar</span>
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+
+    <div *ngIf="!cargando && nombreJugador && nombreJugador !== 'Invitado' && articulos.length === 0"
+      class="text-center py-16 text-slate-500">
+      <p class="text-lg">No hay artículos disponibles en la tienda actualmente.</p>
+    </div>
+
   </main>
 </div>

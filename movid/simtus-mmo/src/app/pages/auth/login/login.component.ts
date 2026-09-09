@@ -1,7 +1,7 @@
-import { HttpClient } from '@angular/common/http';
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from "@angular/router";
+import { LoginService } from '../../../core/services/login.services';
 
 @Component({
   selector: 'app-login',
@@ -10,24 +10,30 @@ import { Router, RouterLink } from "@angular/router";
   templateUrl: './login.component.html',
 })
 export class LoginComponent {
+  private loginService = inject(LoginService);
+  private router = inject(Router);
 
   loginData = { nombre: '', password: '' };
-
-  constructor(private http: HttpClient, private router: Router) {}
+  cargando = false; 
 
   entrarAlJuego() {
-    this.http.post('https://localhost:7131/api/personaje/login', this.loginData)
-      .subscribe({
-        next: (res: any) => {
-          localStorage.setItem('usuarioDatos', JSON.stringify(res));
-          
-          localStorage.setItem('nombreJugador', res.nombre);
-          
-          this.router.navigate(['/inicio']);
-        },
-        error: (err) => {
-          alert("Error: Datos incorrectos");
-        }
-      });
+    if (!this.loginData.nombre || !this.loginData.password) {
+      alert("Por favor, llena todos los campos.");
+      return;
+    }
+
+    this.cargando = true;
+
+    this.loginService.login(this.loginData).subscribe({
+      next: (res: any) => {
+        localStorage.setItem('usuarioDatos', JSON.stringify(res));
+        localStorage.setItem('nombreJugador', res.nombre);
+        this.router.navigate(['/inicio']);
+      },
+      error: (err) => {
+        this.cargando = false;
+        alert("Error: Datos incorrectos");
+      }
+    });
   }
 }

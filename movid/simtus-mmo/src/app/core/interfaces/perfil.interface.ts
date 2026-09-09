@@ -12,6 +12,7 @@ export interface UsuarioPerfil {
   nivel: number;
   vida: number;
   exp: number;
+  oro: number;
   fuerza: number;
   defensa: number;
   armaEquipada?: Equipamiento | null;

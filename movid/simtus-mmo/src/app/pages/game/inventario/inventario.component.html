@@ -90,17 +90,17 @@
                 <td class="px-4 py-4 flex justify-end gap-2 items-center">
 
                   <button *ngIf="esComida(item)" (click)="consumirItem(item, i)"
-                    class="bg-green-600 hover:bg-green-500 text-white px-4 py-2 rounded font-medium transition-colors text-sm shadow-sm">
+                    class="bg-green-600 hover:bg-green-500 text-white px-4 py-2 rounded font-medium transition-colors text-sm shadow-sm cursor-pointer">
                     Consumir
                   </button>
 
                   <button *ngIf="!esComida(item) && !item.equipado" (click)="equiparItem(item)"
-                    class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded font-medium transition-colors text-sm shadow-sm">
+                    class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded font-medium transition-colors text-sm shadow-sm cursor-pointer">
                     Equipar
                   </button>
 
                   <button *ngIf="!esComida(item) && item.equipado" (click)="desequiparItem(item)"
-                    class="bg-rose-600 hover:bg-rose-500 text-white px-4 py-2 rounded font-medium transition-colors text-sm shadow-sm">
+                    class="bg-rose-600 hover:bg-rose-500 text-white px-4 py-2 rounded font-medium transition-colors text-sm shadow-sm cursor-pointer">
                     Desequipar
                   </button>
 

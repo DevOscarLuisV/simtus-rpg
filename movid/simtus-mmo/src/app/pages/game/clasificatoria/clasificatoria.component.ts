@@ -5,6 +5,7 @@ import { SidenavComponent } from '../../../layout/sidenav/sidenav.component';
 import { HttpClient } from '@angular/common/http';
 
 import { Personaje } from '../../../core/interfaces/personaje.interface';
+import { ClasificacionServices } from '../../../core/services/casificacion.services';
 
 @Component({
   selector: 'app-clasificatoria',
@@ -16,26 +17,24 @@ import { Personaje } from '../../../core/interfaces/personaje.interface';
 
 export class clasificatoriaComponent implements OnInit {
   private http = inject(HttpClient); 
-  private apiUrl = 'https://localhost:7131/api/personaje';
+  // private apiUrl = 'https://localhost:7131/api/personaje';
   private cdr = inject(ChangeDetectorRef); 
 
     players: Personaje[] = [];
+
+    constructor(private clasificacionServices: ClasificacionServices) {}
 
   ngOnInit() {
     this.cargarTodos();
   }
 
-  cargarTodos() {
-   this.http.get<Personaje[]>(`${this.apiUrl}/todos`).subscribe({
-      next: (datosServidor) => {
-        // 3. Asignamos la lista completa a nuestra variable
-        this.players = datosServidor.sort((a, b) => b.nivel - a.nivel);
-        this.cdr.detectChanges();     
-      },
-      error: (error) => {
-        console.error('Error al conectar con el servidor:', error);
-        this.cdr.detectChanges();
-      }
-    });
+  async cargarTodos() {
+    try {
+      this.players = await this.clasificacionServices.obtenerClasificacion();
+      this.cdr.detectChanges();    
+    } catch (error) {
+      console.error('Error al conectar con el servidor:', error);
+      this.cdr.detectChanges();
+    }
   }
 }

@@ -1,6 +1,6 @@
 import { HttpClient } from "@angular/common/http";
 import { Injectable } from "@angular/core";
-import { Observable } from "rxjs";
+import { firstValueFrom, Observable } from "rxjs";
 import { EquiparRequest, ConsumirRequest } from "../interfaces/inventario.interface";
 import { Item } from "../interfaces/item.interface";
 
@@ -12,27 +12,38 @@ export class InventarioService {
 
   constructor(private http: HttpClient) {}
 
-  getInventario(nombreJugador: string): Observable<Item[]> {
+  async agregarInventario(personajeNombre: string, itemNombre: string): Promise<any> {
+    const url = `${this.baseUrl}/inventario/agregar`;
+    
+    const payload = {
+      personajeNombre: personajeNombre,
+      itemNombre: itemNombre
+    };
+
+    return firstValueFrom(this.http.post(url, payload));
+  }
+
+  async getInventario(nombreJugador: string): Promise<Item[]> {
     const url = `${this.baseUrl}/inventario/${nombreJugador}`;
 
-    return this.http.get<Item[]>(url);
+    return firstValueFrom(this.http.get<Item[]>(url));
   }
 
-  usarComida(consumible: ConsumirRequest): Observable<ConsumirRequest> {
-    const url = `${this.baseUrl}/inventario/comida`;
+  async usarComida(consumible: ConsumirRequest): Promise<ConsumirRequest> {
+    const url = `${this.baseUrl}/comida`;
 
-    return this.http.post<ConsumirRequest>(url, consumible);
+    return firstValueFrom(this.http.post<ConsumirRequest>(url, consumible));
   }
 
-  equiparItem(datosEquipar: EquiparRequest): Observable<EquiparRequest> {
+  async equiparItem(datosEquipar: EquiparRequest): Promise<EquiparRequest> {
     const url = `${this.baseUrl}/inventario/equipar`;
 
-    return this.http.post<EquiparRequest>(url, datosEquipar);
+    return firstValueFrom(this.http.post<EquiparRequest>(url, datosEquipar));
   }
 
-  desequiparItem(datosEquipar: EquiparRequest): Observable<EquiparRequest> {
+  async desequiparItem(datosEquipar: EquiparRequest): Promise<EquiparRequest> {
     const url = `${this.baseUrl}/inventario/desequipar`;
 
-    return this.http.post<EquiparRequest>(url, datosEquipar);
+    return firstValueFrom(this.http.post<EquiparRequest>(url, datosEquipar));
   }
 }

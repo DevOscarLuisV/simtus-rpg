@@ -6,7 +6,6 @@ import {
   OnInit,
 } from "@angular/core";
 import { CommonModule } from "@angular/common";
-import { HttpClient } from "@angular/common/http";
 import { RouterModule } from "@angular/router";
 import { SidenavComponent } from "../../../layout/sidenav/sidenav.component";
 
@@ -14,9 +13,11 @@ import { MessageService } from "primeng/api";
 import { ToastModule } from "primeng/toast";
 
 import { Item } from "../../../core/interfaces/item.interface";
-
-import { InventarioService } from "../../../core/services/inventarioService"; 
-import { EquiparRequest, ConsumirRequest } from "../../../core/interfaces/inventario.interface"; 
+import { InventarioService } from "../../../core/services/inventarioService";
+import {
+  ConsumirRequest,
+  EquiparRequest,
+} from "../../../core/interfaces/inventario.interface";
 
 @Component({
   selector: "app-inventario",
@@ -32,7 +33,7 @@ export class InventarioComponent implements OnInit {
   listaItems: Item[] = [];
   cargando: boolean = true;
 
- private inventarioService = inject(InventarioService);
+  private inventarioService = inject(InventarioService);
   private cdr = inject(ChangeDetectorRef);
   private messageService = inject(MessageService);
 
@@ -56,21 +57,18 @@ export class InventarioComponent implements OnInit {
     }
   }
 
-  obtenerInventario() {
+  async obtenerInventario() {
     this.cargando = true;
-
-    this.inventarioService.getInventario(this.nombreJugador!).subscribe({
-        next: (items) => {
-          this.listaItems = items;
-          this.cargando = false;
-          this.cdr.detectChanges();
-        },
-        error: (err: any) => {
-          console.error("Error al cargar inventario", err);
-          this.cargando = false;
-          this.cdr.detectChanges();
-        },
-      });
+    try {
+      this.listaItems = await this.inventarioService.getInventario(
+        this.nombreJugador!,
+      );
+    } catch (err: any) {
+      console.error("Error al cargar inventario", err);
+    } finally {
+      this.cargando = false;
+      this.cdr.detectChanges();
+    }
   }
 
   esComida(item: any): boolean {
@@ -78,45 +76,41 @@ export class InventarioComponent implements OnInit {
     return tipo === 0 || String(tipo).toLowerCase() === "comida";
   }
 
-  consumirItem(item: any, index: number) {
+  async consumirItem(item: any, index: number) {
     if (this.esComida(item)) {
       let player = JSON.parse(localStorage.getItem("usuarioDatos") || "{}");
-      player.vida = Math.min(100, player.vida + item.generarVida);
+      player.vida = Math.min(100, player.vida + Number(item.generarVida));
       localStorage.setItem("usuarioDatos", JSON.stringify(player));
 
-      const payload:ConsumirRequest = {
+      const payload: ConsumirRequest = {
         personajeNombre: this.nombreJugador!,
         itemId: item.id,
       };
 
-     this.inventarioService.usarComida(payload).subscribe({
-          next: () => {
-            this.messageService.add({
-              severity: "success",
-              summary: "¡Consumido!",
-              detail:
-                `Has consumido ${item.itemNombre} y recuperado ${item.generarVida} HP.`,
-            });
+      try {
+        await this.inventarioService.usarComida(payload);
 
-            this.obtenerInventario();
-            this.cdr.detectChanges();
-          },
-          error: (err: any) => {
-            console.error(
-              "Error al consumir el ítem en la base de datos:",
-              err,
-            );
-            this.messageService.add({
-              severity: "error",
-              summary: "Error",
-              detail: "Hubo un error al intentar consumir el objeto.",
-            });
-          },
+        this.messageService.add({
+          severity: "success",
+          summary: "¡Consumido!",
+          detail:
+            `Has consumido ${item.itemNombre} y recuperado ${item.generarVida} HP.`,
         });
+
+        this.obtenerInventario();
+        this.cdr.detectChanges();
+      } catch (err: any) {
+        console.error("Error al consumir el ítem en la base de datos:", err);
+        this.messageService.add({
+          severity: "error",
+          summary: "Error",
+          detail: "Hubo un error al intentar consumir el objeto.",
+        });
+      }
     }
   }
 
-  equiparItem(item: any) {
+  async equiparItem(item: any) {
     const nombrePersonaje = this.player?.nombre || this.nombreJugador;
 
     if (!nombrePersonaje) {
@@ -133,51 +127,49 @@ export class InventarioComponent implements OnInit {
       itemId: item.id,
     };
 
-  this.inventarioService.equiparItem(request).subscribe({
-      next: (res: any) => {
-        this.messageService.add({
-          severity: "success",
-          summary: "¡Objeto Equipado!",
-          detail: `Te has equipado: ${item.itemNombre || item.nombre}.`,
-        });
+    try {
+      await this.inventarioService.equiparItem(request);
 
-        this.obtenerInventario();
+      this.messageService.add({
+        severity: "success",
+        summary: "¡Objeto Equipado!",
+        detail: `Te has equipado: ${item.itemNombre || item.nombre}.`,
+      });
 
-        const datosGuardados = localStorage.getItem("usuarioDatos");
-        if (datosGuardados) {
-          const usuarioObj = JSON.parse(datosGuardados);
+      this.obtenerInventario();
 
-          const nuevoEquipo = {
-            id: item.id,
-            nombre: item.itemNombre || item.nombre,
-          };
+      const datosGuardados = localStorage.getItem("usuarioDatos");
+      if (datosGuardados) {
+        const usuarioObj = JSON.parse(datosGuardados);
 
-          const tipoObjeto = item.tipo || item.tipoObjeto;
+        const nuevoEquipo = {
+          id: item.id,
+          nombre: item.itemNombre || item.nombre,
+        };
 
-          if (tipoObjeto === 1) {
-            usuarioObj.armaEquipada = nuevoEquipo;
-          } else if (tipoObjeto === 2) {
-            usuarioObj.pecheraEquipada = nuevoEquipo;
-          } else if (tipoObjeto === 3) {
-            usuarioObj.anilloEquipado = nuevoEquipo;
-          }
+        const tipoObjeto = item.tipo || item.tipoObjeto;
 
-          localStorage.setItem("usuarioDatos", JSON.stringify(usuarioObj));
+        if (tipoObjeto === 1) {
+          usuarioObj.armaEquipada = nuevoEquipo;
+        } else if (tipoObjeto === 2) {
+          usuarioObj.pecheraEquipada = nuevoEquipo;
+        } else if (tipoObjeto === 3) {
+          usuarioObj.anilloEquipado = nuevoEquipo;
         }
-      },
-      error: (err) => {
-        const mensajeRechazo = err.error?.error || "Hubo un error al equipar.";
 
-        this.messageService.add({
-          severity: "error",
-          summary: "Error",
-          detail: `No se pudo equipar el objeto: ${mensajeRechazo}`,
-        });
-      },
-    });
+        localStorage.setItem("usuarioDatos", JSON.stringify(usuarioObj));
+      }
+    } catch (err: any) {
+      const mensajeRechazo = err.error?.error || "Hubo un error al equipar.";
+      this.messageService.add({
+        severity: "error",
+        summary: "Error",
+        detail: `No se pudo equipar el objeto: ${mensajeRechazo}`,
+      });
+    }
   }
 
-  desequiparItem(item: any) {
+  async desequiparItem(item: any) {
     if (!this.nombreJugador || this.nombreJugador === "Invitado") return;
 
     const payload: EquiparRequest = {
@@ -185,23 +177,23 @@ export class InventarioComponent implements OnInit {
       itemId: item.id,
     };
 
-   this.inventarioService.desequiparItem(payload).subscribe({
-        next: () => {
-          this.messageService.add({
-            severity: "info",
-            summary: "Objeto Desequipado",
-            detail: `Has guardado ${item.itemNombre} en tu bolsa.`,
-          });
-          this.obtenerInventario();
-        },
-        error: (err: any) => {
-          console.error("Error al desequipar el ítem:", err);
-          this.messageService.add({
-            severity: "error",
-            summary: "Error",
-            detail: "No se pudo desequipar el objeto.",
-          });
-        },
+    try {
+      await this.inventarioService.desequiparItem(payload);
+
+      this.messageService.add({
+        severity: "info",
+        summary: "Objeto Desequipado",
+        detail: `Has guardado ${item.itemNombre} en tu bolsa.`,
       });
+
+      this.obtenerInventario();
+    } catch (err: any) {
+      console.error("Error al desequipar el ítem:", err);
+      this.messageService.add({
+        severity: "error",
+        summary: "Error",
+        detail: "No se pudo desequipar el objeto.",
+      });
+    }
   }
 }

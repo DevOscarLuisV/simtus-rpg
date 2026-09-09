@@ -1,10 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { SidenavComponent } from '../../../layout/sidenav/sidenav.component';
 import { InventarioComponent } from '../inventario/inventario.component';
 
 import { Personaje } from '../../../core/interfaces/personaje.interface';
+import { InventarioService } from '../../../core/services/inventarioService';
+import { BotinService } from '../../../core/services/botinService';
+import { PersonajeService } from '../../../core/services/personajeService';
 
 @Component({
   selector: 'app-inicio',
@@ -33,31 +36,50 @@ export class InicioComponent implements OnInit {
     defensa: 0,
     vida: 100
   };
+  personajeService: any;
 
   constructor(
     private http: HttpClient,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private inventarioService: InventarioService,
+    private botinService: BotinService,
+    private personajeServices: PersonajeService
   ) {}
 
   ngOnInit() {
     this.cargarPartida();
-    this.sincronizarConServidor();
+
+    if (this.player.nombre && this.player.nombre !== 'Invitado') {
+      this.sincronizarConServidor(this.player.nombre);
+    } else {
+      const nombreGuardado = localStorage.getItem('personajeNombre');
+      
+      if (nombreGuardado) {
+        this.sincronizarConServidor(nombreGuardado);
+      } else {
+        this.mensajeAleatorio = 'No hay una partida guardada. El usuario debe crear un personaje.';
+        this.colorRareza = 'text-yellow-500';
+        this.cdr.detectChanges();
+      }
+    }
   }
 
   guardarProgresoSilenciosamente = () => {
     if (this.player.nombre === 'Invitado') return;
 
-    this.http.put('https://localhost:7131/api/personaje/guardar', this.player).subscribe({
+    this.personajeService.guardarProgreso(this.player).subscribe({
       next: () => {},
-      error: (err) => console.error("Error al auto-guardar:", err)
+      error: (err: any) => {
+        this.mensajeAleatorio = "Error de conexión: Tu progreso no se está auto-guardando.";
+        this.colorRareza = 'text-red-500';
+        this.cdr.detectChanges();
+      }
     });
   }
 
   cambiarVista(nuevaVista: string) {
     this.vistaActual = nuevaVista;
   }
-
-
 
   cargarPartida() {
     const datosGuardados = localStorage.getItem('usuarioDatos');
@@ -86,49 +108,43 @@ export class InicioComponent implements OnInit {
     }
   }
 
-  sincronizarConServidor() {
-    if (this.player.nombre === 'Invitado' || this.player.nombre === 'Cargando...') return;
-
-  const url = `https://localhost:7131/api/personaje/${this.player.nombre}`;
-
-    this.http.get(url).subscribe({
-      next: (datosServidor: any) => {
-        const vidaReal = datosServidor.vida ?? datosServidor.Vida ?? this.player.vida;
-        
-        if (vidaReal > this.player.vida) {
-           this.player.vida = vidaReal;
-           this.mensajeAleatorio = "¡Has descansado y recuperado tus fuerzas!";
-           this.colorRareza = "text-green-400 font-black";
-           
-           localStorage.setItem('usuarioDatos', JSON.stringify(this.player));
-           this.cdr.detectChanges();
-        }
-      },
-      error: (err) => console.warn("No se pudo sincronizar el personaje con el servidor", err)
-    });
+  async sincronizarConServidor(nombrePersonaje: string) {
+    try {
+      const personaje = await this.personajeService.sincronizarConServidor(nombrePersonaje);
+      // Personaje sincronizado exitosamente (UI cubierta por cargarPartida)
+    } catch (error: any) {
+      if (error instanceof HttpErrorResponse && error.status === 404) {
+        this.mensajeAleatorio = 'El personaje no existe. Redirigiendo a creación...';
+        this.colorRareza = 'text-yellow-500';
+        this.cdr.detectChanges();
+      } else {
+        this.mensajeAleatorio = 'Error inesperado al sincronizar con el servidor.';
+        this.colorRareza = 'text-red-500';
+        this.cdr.detectChanges();
+      }
+    }
   }
 
-darPaso() {
-  if (this.player.vida <= 0) {
+  async darPaso() {
+    if (this.player.vida <= 0) {
       this.mensajeAleatorio = 'Estás muerto... Necesitas descansar para revivir.';
       this.colorRareza = 'text-red-600 font-black'; 
       this.cdr.detectChanges();
       return; 
     }
-    
-  if (this.caminando || this.player.nombre.includes('Cargando')) return;
+      
+    if (this.caminando || this.player.nombre.includes('Cargando')) return;
 
-  this.caminando = true;
-  this.mensajeAleatorio = 'Explorando...';
-  this.colorRareza = 'text-zinc-500'; 
-  this.cdr.detectChanges();
+    this.caminando = true;
+    this.mensajeAleatorio = 'Explorando...';
+    this.colorRareza = 'text-zinc-500'; 
+    this.cdr.detectChanges();
 
-  const tiempoEspera = Math.floor(Math.random() * 2001) + 1500;
-  const claseJugador = this.player.clase || 'Guerrero';
-  const urlBotin = `https://localhost:7131/api/botin?clase=${claseJugador}`;
+    const tiempoEspera = Math.floor(Math.random() * 2001) + 1500;
+    const claseJugador = this.player.clase || 'Guerrero';
 
-  this.http.get(urlBotin).subscribe({
-    next: (datos: any) => {
+    try {
+      const datos = await this.botinService.encontrarBotin(claseJugador);
       this.resultadoApi = datos;
 
       if (datos && datos.tipo === 'item') {
@@ -140,17 +156,19 @@ darPaso() {
           this.setRarezaColor(rareza);
 
           if (this.player.nombre !== 'Invitado') {
-            this.http.post('https://localhost:7131/api/personaje/inventario/agregar', {
-              personajeNombre: this.player.nombre,
-              itemNombre: nombreObjeto
-            }).subscribe({
-              error: (err) => console.error("Error al guardar en inventario:", err)
-            });
+            this.inventarioService.agregarInventario(this.player.nombre, nombreObjeto)
+              .then(() => {
+              })
+              .catch((err) => {
+                this.mensajeAleatorio = `Encontraste un ${nombreObjeto}, pero hubo un error al guardarlo.`;
+                this.colorRareza = 'text-red-500';
+                this.cdr.detectChanges();
+              });
           }
         }
       } else if (datos) {
         this.mensajeAleatorio = datos.mensaje || datos.Mensaje || datos.texto || "Sigues explorando los alrededores...";
-        this.colorRareza = 'text-zinc-400'; // Color normal para texto de historia
+        this.colorRareza = 'text-zinc-400'; 
       }
 
       this.player.pasos += 1;
@@ -184,15 +202,14 @@ darPaso() {
         this.caminando = false;
         this.cdr.detectChanges();
       }, tiempoEspera);
-    },
-    error: (err) => {
+
+    } catch (err) {
       this.mensajeAleatorio = "Error de conexión al buscar botín...";
       this.colorRareza = 'text-red-500';
       this.caminando = false;
       this.cdr.detectChanges();
     }
-  });
-}
+  }
 
   private setRarezaColor(rareza: string) {
     const r = rareza.toLowerCase();

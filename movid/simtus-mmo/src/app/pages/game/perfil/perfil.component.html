@@ -5,31 +5,37 @@
     <div class="max-w-2xl mx-auto bg-gray-800 rounded-lg shadow-xl p-6 border border-gray-700">
 
       <div class="flex items-center space-x-6 mb-8">
-        <div class="w-24 h-24 bg-blue-600 rounded-full flex items-center justify-center text-4xl font-bold">
+        <div class="w-24 h-24 bg-blue-600 rounded-full flex items-center justify-center text-4xl font-bold border-2 border-blue-400 shadow-lg">
           {{ usuario.nombre?.charAt(0) }}
         </div>
         <div>
-          <h1 class="text-3xl font-bold">{{ usuario.nombre }}</h1>
-          <p class="text-gray-400">Nivel: {{ usuario.nivel }}</p>
+          <h1 class="text-3xl font-bold text-gray-100">{{ usuario.nombre }}</h1>
+          <p class="text-blue-400 font-medium tracking-wide mt-1">Nivel: {{ usuario.nivel }}</p>
         </div>
       </div>
 
-      <div class="grid grid-cols-2 gap-4 mb-8">
-        <div class="bg-gray-700 p-4 rounded-lg border border-gray-600">
+      <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
+        <div class="bg-gray-700/50 p-4 rounded-lg border border-gray-600 hover:border-red-900/50 transition-colors">
           <p class="text-sm text-gray-400">Vida</p>
-          <p class="text-2xl font-semibold text-red-400">{{ usuario.vida }} / 100</p>
+          <p class="text-2xl font-semibold text-red-400 flex items-center gap-2">
+            ❤️ {{ usuario.vida }} <span class="text-sm text-gray-500 font-normal">/ 100</span>
+          </p>
         </div>
-        <div class="bg-gray-700 p-4 rounded-lg border border-gray-600">
-          <p class="text-sm text-gray-400">Experiencia</p>
-          <p class="text-2xl font-semibold text-yellow-400">{{ usuario.exp }} pts</p>
-        </div>
-        <div class="bg-gray-700 p-4 rounded-lg border border-gray-600">
+        
+        <div class="bg-gray-700/50 p-4 rounded-lg border border-gray-600 hover:border-blue-900/50 transition-colors">
           <p class="text-sm text-gray-400">Poder</p>
-          <p class="text-2xl font-semibold">{{ usuario.fuerza }}</p>
+          <p class="text-2xl font-semibold text-gray-200">⚔️ {{ usuario.fuerza }}</p>
         </div>
-        <div class="bg-gray-700 p-4 rounded-lg border border-gray-600">
+        
+        <div class="bg-gray-700/50 p-4 rounded-lg border border-gray-600 hover:border-green-900/50 transition-colors">
           <p class="text-sm text-gray-400">Defensa</p>
-          <p class="text-2xl font-semibold">{{ usuario.defensa }}</p>
+          <p class="text-2xl font-semibold text-gray-200">🛡️ {{ usuario.defensa }}</p>
+        </div>
+
+
+        <div class="bg-gray-700/50 p-4 rounded-lg border border-gray-600 hover:border-yellow-900/50 transition-colors">
+          <p class="text-sm text-gray-400">Oro</p>
+          <p class="text-2xl font-bold text-yellow-400 drop-shadow-sm">🪙 {{ usuario.oro }}</p>
         </div>
       </div>
 
@@ -37,48 +43,48 @@
         <h2 class="text-lg font-bold mb-4 text-gray-300 border-b border-gray-600 pb-2">Equipamiento Activo</h2>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div
-            class="bg-gray-700 p-4 rounded-lg flex flex-col items-center text-center border border-gray-600 hover:border-red-500 transition-colors">
-            <div class="w-12 h-12 bg-gray-800 rounded-full flex items-center justify-center mb-3">
+          <div class="bg-gray-700/50 p-4 rounded-lg flex flex-col items-center text-center border border-gray-600 hover:border-red-500 transition-colors">
+            <div class="w-12 h-12 bg-gray-800 rounded-full flex items-center justify-center mb-3 shadow-inner">
               <span class="text-xl">⚔️</span>
             </div>
             <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Arma</p>
-            <p class="font-semibold text-sm">{{ usuario.armaEquipada?.nombre || 'Desarmado' }}</p>
-            <p class="text-xs text-red-400 mt-1" *ngIf="usuario.armaEquipada">+{{ usuario.armaEquipada.ataque }} Daño
+            <p class="font-semibold text-sm text-gray-200">{{ usuario.armaEquipada?.nombre || 'Desarmado' }}</p>
+            <p class="text-base text-red-400 mt-1 font-extrabold" *ngIf="usuario.armaEquipada">
+              {{ usuario.armaEquipada.ataque }}
             </p>
           </div>
 
-          <div
-            class="bg-gray-700 p-4 rounded-lg flex flex-col items-center text-center border border-gray-600 hover:border-blue-500 transition-colors">
-            <div class="w-12 h-12 bg-gray-800 rounded-full flex items-center justify-center mb-3">
+          <div class="bg-gray-700/50 p-4 rounded-lg flex flex-col items-center text-center border border-gray-600 hover:border-blue-500 transition-colors">
+            <div class="w-12 h-12 bg-gray-800 rounded-full flex items-center justify-center mb-3 shadow-inner">
               <span class="text-xl">🛡️</span>
             </div>
             <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Pechera</p>
-            <p class="font-semibold text-sm">{{ usuario.pecheraEquipada?.nombre || 'Sin armadura' }}</p>
-            <p class="text-xs text-blue-400 mt-1" *ngIf="usuario.pecheraEquipada">+{{ usuario.pecheraEquipada.defensa }}
-              Def</p>
+            <p class="font-semibold text-sm text-gray-200">{{ usuario.pecheraEquipada?.nombre || 'Sin armadura' }}</p>
+            <p class="text-base text-blue-400 mt-1 font-extrabold" *ngIf="usuario.pecheraEquipada">
+              {{ usuario.pecheraEquipada.defensa }}
+            </p>
           </div>
 
-          <div
-            class="bg-gray-700 p-4 rounded-lg flex flex-col items-center text-center border border-gray-600 hover:border-purple-500 transition-colors">
-            <div class="w-12 h-12 bg-gray-800 rounded-full flex items-center justify-center mb-3">
+          <div class="bg-gray-700/50 p-4 rounded-lg flex flex-col items-center text-center border border-gray-600 hover:border-purple-500 transition-colors">
+            <div class="w-12 h-12 bg-gray-800 rounded-full flex items-center justify-center mb-3 shadow-inner">
               <span class="text-xl">💍</span>
             </div>
             <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Anillo</p>
-            <p class="font-semibold text-sm">{{ usuario.anilloEquipado?.nombre || 'Ninguno' }}</p>
-            <p class="text-xs text-purple-400 mt-1" *ngIf="usuario.anilloEquipado">+{{
-              usuario.anilloEquipado.efectoMagico }} Magia/p>
+            <p class="font-semibold text-sm text-gray-200">{{ usuario.anilloEquipado?.nombre || 'Ninguno' }}</p>
+            <p class="text-base text-purple-400 mt-1 font-extrabold" *ngIf="usuario.anilloEquipado">
+              {{ usuario.anilloEquipado.efectoMagico }}
+            </p>
           </div>
         </div>
       </div>
 
-      <div class="flex justify-between mt-6 pt-4 border-t border-gray-700">
+      <div class="flex justify-between mt-6 pt-6 border-t border-gray-700">
         <button (click)="cerrarSesion()"
-          class="bg-red-600 hover:bg-red-700 text-white px-6 py-2 rounded-md transition-colors font-medium shadow-lg">
+          class="bg-red-900/80 hover:bg-red-800 text-red-100 border border-red-700 px-6 py-2 rounded-md transition-colors font-medium shadow-lg">
           Cerrar Sesión
         </button>
         <button [routerLink]="['/inventario']"
-          class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-md transition-colors font-medium shadow-lg">
+          class="bg-blue-600 hover:bg-blue-500 text-white px-6 py-2 rounded-md transition-colors font-bold shadow-lg border-b-4 border-blue-800 active:border-b-0 active:translate-y-1">
           Ir al Inventario
         </button>
       </div>

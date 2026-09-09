@@ -1,23 +1,24 @@
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { provideAnimations } from '@angular/platform-browser/animations';
+import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { routes } from './app.routes';
 import { provideHttpClient } from '@angular/common/http';
 
-// 1. Importamos el proveedor y el tema Lara (que reemplaza al lara-dark-blue)
+// Nuevas importaciones para el tema de PrimeNG
 import { providePrimeNG } from 'primeng/config';
 import Lara from '@primeng/themes/lara';
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     provideHttpClient(),
-    provideAnimations(),
-    // 2. Activamos el tema en la aplicación
+    provideAnimationsAsync(),
     providePrimeNG({
       theme: {
-        preset: Lara
+        preset: Lara,
+        options: {
+          darkModeSelector: false || '.dark' // Ajusta según cómo manejes el modo oscuro
+        }
       }
     })
   ]

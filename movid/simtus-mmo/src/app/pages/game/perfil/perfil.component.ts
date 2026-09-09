@@ -30,6 +30,12 @@ export class PerfilComponent implements OnInit {
       
       this.usuario = {
         ...usuarioParseado,
+
+        // exp: usuarioParseado.exp || 0,
+        oro: usuarioParseado.oro || 0,
+        vida: usuarioParseado.vida || 0,
+        nivel: usuarioParseado.nivel || 1,
+        
         armaEquipada: usuarioParseado.armaEquipada || null,
         pecheraEquipada: usuarioParseado.pecheraEquipada || null,
         anilloEquipado: usuarioParseado.anilloEquipado || null

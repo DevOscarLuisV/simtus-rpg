@@ -1,4 +1,5 @@
-export interface ItemTienda {
+export interface Tienda {
+  id: number;
   nombre: string;
   tipo: string;
   rareza: string;
@@ -6,10 +7,5 @@ export interface ItemTienda {
   poder: number;
   defensa: number;
   generarVida: number;
-  descripcion: string;
-}
-
-export interface AgregarItemRequest {
-  personajeNombre: string;
-  itemNombre: string;
+  descripcion?: string | null;
 }

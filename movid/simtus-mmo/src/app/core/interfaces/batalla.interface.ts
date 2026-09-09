@@ -22,7 +22,7 @@ export interface EncuentroEnemigo {
   texto: string;
   exp: number;
   oro: number;
-  vida: number;     
+  vida: number;
   ataque: number;
   defensa: number;
 }
