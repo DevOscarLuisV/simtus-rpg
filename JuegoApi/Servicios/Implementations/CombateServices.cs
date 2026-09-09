@@ -9,9 +9,9 @@ namespace JuegoApi.Servicios.Implementations
     {
         private readonly Random _random = new Random();
 
-        public ResultadoTurno ProcesarTurno(TurnoRequestComplete turno)
+        public ResultadoTurnoResponse ProcesarTurno(TurnoRequestComplete turno)
         {
-            var resultado = new ResultadoTurno
+            var resultado = new ResultadoTurnoResponse
             {
                 VidaRestanteJugador = turno.Jugador.VidaActual,
                 VidaRestanteEnemigo = turno.Enemigo.Vida,

@@ -36,7 +36,6 @@ namespace JuegoApi.Controllers
 
                 if (probabilidad <= PROB_ITEM) return await GenerarItem();
                 else if (probabilidad <= PROB_ORO) return GenerarOro();
-                //else if (probabilidad <= PROB_SMS) return GenerarSms();
                 else return await GenerarEventoVacio();
             }
             catch (Exception ex)

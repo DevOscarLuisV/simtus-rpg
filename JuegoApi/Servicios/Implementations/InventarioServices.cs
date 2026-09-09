@@ -23,6 +23,9 @@ namespace JuegoApi.Servicios.Implementations
             if (string.IsNullOrEmpty(peticion.PersonajeNombre))
                 return (false, "El nombre del personaje está vacío.");
 
+            if (peticion.ItemNombre == "Desconocido")
+                return (true, "Objeto desconocido ignorado. No se guarda en BD.");
+
             try
             {
                 using (var conexion = new SqliteConnection(_connectionString))
@@ -38,7 +41,8 @@ namespace JuegoApi.Servicios.Implementations
                     var cmdValidarPj = conexion.CreateCommand();
                     cmdValidarPj.CommandText = "SELECT COUNT(1) FROM Personajes WHERE nombre = $nombre;";
                     cmdValidarPj.Parameters.AddWithValue("$nombre", peticion.PersonajeNombre);
-                    if ((long)cmdValidarPj.ExecuteScalar() == 0)
+
+                    if (Convert.ToInt64(cmdValidarPj.ExecuteScalar()) == 0)
                         return (false, $"El personaje '{peticion.PersonajeNombre}' no existe.");
 
                     var cmdValidarItem = conexion.CreateCommand();
@@ -49,7 +53,7 @@ namespace JuegoApi.Servicios.Implementations
                     if (objetoIdResult == null)
                         return (false, $"El objeto '{peticion.ItemNombre}' no existe en el catálogo.");
 
-                    long objetoId = (long)objetoIdResult;
+                    long objetoId = Convert.ToInt64(objetoIdResult);
 
                     var cmdCheck = conexion.CreateCommand();
                     cmdCheck.CommandText = "SELECT cantidad FROM Inventario WHERE personaje_nombre = $nombre AND objeto_id = $objetoId;";
@@ -82,9 +86,9 @@ namespace JuegoApi.Servicios.Implementations
                     }
                 }
             }
-            catch (SqliteException sqlEx)
+            catch (Exception ex)
             {
-                return (false, $"Error en la DB: {sqlEx.Message}");
+                return (false, $"Error en la DB: {ex.Message}");
             }
         }
 
@@ -120,25 +124,25 @@ namespace JuegoApi.Servicios.Implementations
                         {
                             inventario.Add(new ObtenerInventario
                             {
-                                Id = reader.GetInt32(0),
+                                Id = Convert.ToInt32(reader[0]),
                                 ItemNombre = reader.GetString(1),
-                                Tipo = reader.IsDBNull(2) ? 0 : reader.GetInt32(2),
+                                Tipo = reader.IsDBNull(2) ? 0 : Convert.ToInt32(reader[2]),
                                 Rareza = reader.IsDBNull(3) ? "Común" : reader.GetString(3),
-                                Cantidad = reader.GetInt32(4),
-                                Poder = reader.IsDBNull(5) ? 0 : reader.GetInt32(5),
-                                Defensa = reader.IsDBNull(6) ? 0 : reader.GetInt32(6),
-                                GenerarVida = reader.IsDBNull(7) ? 0 : reader.GetInt32(7),
-                                Equipado = !reader.IsDBNull(8) && (reader.GetInt32(8) == 1)
+                                Cantidad = Convert.ToInt32(reader[4]),
+                                Poder = reader.IsDBNull(5) ? 0 : Convert.ToInt32(reader[5]),
+                                Defensa = reader.IsDBNull(6) ? 0 : Convert.ToInt32(reader[6]),
+                                GenerarVida = reader.IsDBNull(7) ? 0 : Convert.ToInt32(reader[7]),
+                                Equipado = !reader.IsDBNull(8) && (Convert.ToInt32(reader[8]) == 1)
                             });
                         }
                     }
                     return inventario;
                 }
             }
-            catch (SqliteException ex)
+            catch (Exception ex)
             {
                 Console.WriteLine($"Error en Inventario: {ex.Message}");
-                return null;
+                return new List<ObtenerInventario>();
             }
         }
 
@@ -154,14 +158,13 @@ namespace JuegoApi.Servicios.Implementations
                 {
                     try
                     {
-                        // 1. Obtener el 'tipo' (número) y el 'id_objeto' del catálogo
                         var cmdInfo = conexion.CreateCommand();
                         cmdInfo.Transaction = transaccion;
                         cmdInfo.CommandText = @"
-                SELECT c.tipo, c.id_objeto 
-                FROM Inventario i
-                JOIN Catalogo_Objetos c ON i.objeto_id = c.id_objeto
-                WHERE i.id = $itemId AND i.personaje_nombre = $nombre;";
+                        SELECT c.tipo, c.id_objeto 
+                        FROM Inventario i
+                        JOIN Catalogo_Objetos c ON i.objeto_id = c.id_objeto
+                        WHERE i.id = $itemId AND i.personaje_nombre = $nombre;";
 
                         cmdInfo.Parameters.AddWithValue("$itemId", request.ItemId);
                         cmdInfo.Parameters.AddWithValue("$nombre", request.PersonajeNombre);
@@ -173,8 +176,8 @@ namespace JuegoApi.Servicios.Implementations
                         {
                             if (reader.Read())
                             {
-                                tipoObjeto = reader.GetInt32(0);
-                                idObjetoCatalogo = reader.GetInt32(1);
+                                tipoObjeto = Convert.ToInt32(reader[0]);
+                                idObjetoCatalogo = Convert.ToInt32(reader[1]);
                             }
                             else
                             {
@@ -183,7 +186,6 @@ namespace JuegoApi.Servicios.Implementations
                             }
                         }
 
-                        // 2. Determinar la columna de la tabla Personajes según el número
                         string columnaPj = tipoObjeto switch
                         {
                             1 => "arma_equipada_id",
@@ -198,25 +200,22 @@ namespace JuegoApi.Servicios.Implementations
                             return (false, $"Este objeto no se puede equipar. Tipo: {tipoObjeto}");
                         }
 
-                        // 3. Desequipar en INVENTARIO cualquier objeto del mismo tipo
                         var cmdDeseq = conexion.CreateCommand();
                         cmdDeseq.Transaction = transaccion;
                         cmdDeseq.CommandText = @"
-                UPDATE Inventario SET equipado = 0 
-                WHERE personaje_nombre = $nombre AND equipado = 1 
-                AND objeto_id IN (SELECT id_objeto FROM Catalogo_Objetos WHERE tipo = $tipo);";
+                        UPDATE Inventario SET equipado = 0 
+                        WHERE personaje_nombre = $nombre AND equipado = 1 
+                        AND objeto_id IN (SELECT id_objeto FROM Catalogo_Objetos WHERE tipo = $tipo);";
                         cmdDeseq.Parameters.AddWithValue("$nombre", request.PersonajeNombre);
                         cmdDeseq.Parameters.AddWithValue("$tipo", tipoObjeto);
                         cmdDeseq.ExecuteNonQuery();
 
-                        // 4. Equipar el nuevo en INVENTARIO
                         var cmdEq = conexion.CreateCommand();
                         cmdEq.Transaction = transaccion;
                         cmdEq.CommandText = "UPDATE Inventario SET equipado = 1 WHERE id = $itemId;";
                         cmdEq.Parameters.AddWithValue("$itemId", request.ItemId);
                         cmdEq.ExecuteNonQuery();
 
-                        // 5. ¡ACTUALIZAR LA TABLA PERSONAJES PARA EL LOGIN!
                         var cmdPj = conexion.CreateCommand();
                         cmdPj.Transaction = transaccion;
                         cmdPj.CommandText = $"UPDATE Personajes SET {columnaPj} = $idObjeto WHERE nombre = $nombre;";
@@ -227,7 +226,7 @@ namespace JuegoApi.Servicios.Implementations
                         transaccion.Commit();
                         return (true, "¡Has equipado el objeto con éxito!");
                     }
-                    catch (SqliteException ex)
+                    catch (Exception ex)
                     {
                         transaccion.Rollback();
                         return (false, $"Error de Base de Datos: {ex.Message}");
@@ -248,14 +247,13 @@ namespace JuegoApi.Servicios.Implementations
                 {
                     try
                     {
-                        // 1. Averiguar qué tipo de objeto estamos desequipando
                         var cmdInfo = conexion.CreateCommand();
                         cmdInfo.Transaction = transaccion;
                         cmdInfo.CommandText = @"
-                SELECT c.tipo 
-                FROM Inventario i
-                JOIN Catalogo_Objetos c ON i.objeto_id = c.id_objeto
-                WHERE i.id = $itemId AND i.personaje_nombre = $nombre;";
+                        SELECT c.tipo 
+                        FROM Inventario i
+                        JOIN Catalogo_Objetos c ON i.objeto_id = c.id_objeto
+                        WHERE i.id = $itemId AND i.personaje_nombre = $nombre;";
                         cmdInfo.Parameters.AddWithValue("$itemId", request.ItemId);
                         cmdInfo.Parameters.AddWithValue("$nombre", request.PersonajeNombre);
 
@@ -275,7 +273,6 @@ namespace JuegoApi.Servicios.Implementations
                             _ => null
                         };
 
-                        // 2. Quitar marca en Inventario
                         var cmdInv = conexion.CreateCommand();
                         cmdInv.Transaction = transaccion;
                         cmdInv.CommandText = "UPDATE Inventario SET equipado = 0 WHERE id = $itemId AND personaje_nombre = $nombre;";
@@ -283,7 +280,6 @@ namespace JuegoApi.Servicios.Implementations
                         cmdInv.Parameters.AddWithValue("$nombre", request.PersonajeNombre);
                         cmdInv.ExecuteNonQuery();
 
-                        // 3. Volver a NULL en tabla Personajes
                         if (columnaPj != null)
                         {
                             var cmdPj = conexion.CreateCommand();
@@ -296,7 +292,7 @@ namespace JuegoApi.Servicios.Implementations
                         transaccion.Commit();
                         return (true, "¡Objeto desequipado con éxito!");
                     }
-                    catch (SqliteException ex)
+                    catch (Exception ex)
                     {
                         transaccion.Rollback();
                         return (false, $"Error al desequipar: {ex.Message}");

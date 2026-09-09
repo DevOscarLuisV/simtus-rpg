@@ -17,7 +17,7 @@ namespace JuegoApi.DTOs.Response
         public int Agilidad { get; set; }
         public int Defensa { get; set; }
         public int Experiencia_Max { get; set; }
-        public string FechaUltimoCombate { get; set; }
+        public string UltimaManzanaGratis { get; set; }
 
         public Item? ArmaEquipada { get; set; }
         public Item? PecheraEquipada { get; set; }

@@ -12,5 +12,7 @@ namespace JuegoApi.Servicios.Interfaces
 
         (bool Exito, string Mensaje) EquiparItem(EquiparRequest request);
         (bool Exito, string Mensaje) DesequiparItem(EquiparRequest request);
+
+        
     }
 }

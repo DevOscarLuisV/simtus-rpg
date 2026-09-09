@@ -1,9 +1,13 @@
 ﻿using JuegoApi.DTOs.Requests;
+using JuegoApi.DTOs.Response;
 using JuegoApi.Enums;
+using JuegoApi.Models;
 using JuegoApi.Servicios.Implementations;
 using JuegoApi.Servicios.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Configuration;
 
 namespace JuegoApi.Controllers
 {
@@ -11,20 +15,22 @@ namespace JuegoApi.Controllers
     [Route("api/personaje")]
     public class PersonajeController : ControllerBase
     {
-        private readonly IPersonajeServices _personajeService;
+        private readonly IPersonajeServices _personajeServices;
         private readonly ICuentaServices _cuentaServices;
+        private readonly string _connectionString;
 
 
-        public PersonajeController(IPersonajeServices personajeService, ICuentaServices cuentaServices)
+        public PersonajeController(IPersonajeServices personajeService, ICuentaServices cuentaServices, IConfiguration configuration)
         {
-            _personajeService = personajeService;
+            _personajeServices = personajeService;
             _cuentaServices = cuentaServices;
+            _connectionString = configuration.GetConnectionString("DefaultConnection");
         }
 
         [HttpPost("registrar")]
         public IActionResult CrearPersonaje([FromBody] CrearPersonajeRequest peticion)
         {
-            var resultado = _personajeService.CrearPersonaje(peticion);
+            var resultado = _personajeServices.CrearPersonaje(peticion);
 
             if (!resultado.Exito)
                 return BadRequest(new { error = resultado.Mensaje });
@@ -45,12 +51,14 @@ namespace JuegoApi.Controllers
 
                 var nombreLimpio = peticion.Nombre.Trim();
 
+            
                 var personaje = _cuentaServices.Login(nombreLimpio, peticion.Password);
 
                 if (personaje == null)
                 {
                     return Unauthorized(new { error = "Credenciales incorrectas o personaje no encontrado." });
                 }
+
                 return Ok(personaje);
             }
             catch (System.Exception ex)
@@ -64,7 +72,7 @@ namespace JuegoApi.Controllers
         {
             try
             {
-                var resultado = await _personajeService.GuardarProgresoAsync(peticion);
+                var resultado = await _personajeServices.GuardarProgresoAsync(peticion);
 
                 if (!resultado.Exito) return BadRequest(new { error = resultado.Mensaje });
 
@@ -89,46 +97,6 @@ namespace JuegoApi.Controllers
             }
         }
 
-        [HttpGet("{nombre}")]
-        public async Task<IActionResult> ObtenerPersonaje(string nombre)
-        {
-            var personaje = _personajeService.ObtenerPersonaje(nombre);
-
-            if (personaje == null)
-                return NotFound(new { error = $"No se encontró el personaje '{nombre}'." });
-
-            if (personaje.Vida < 100)
-            {
-                bool debeCurar = false;
-
-                if (!string.IsNullOrEmpty(personaje.FechaUltimoCombate))
-                {
-                    if (DateTime.TryParse(personaje.FechaUltimoCombate, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out DateTime ultimoCombate))
-                    {
-                        double minutosPasados = Math.Abs((DateTime.Now - ultimoCombate).TotalMinutes);
-                        if (minutosPasados >= 10)
-                        {
-                            debeCurar = true;
-                        }
-                    }
-                }
-
-                if (debeCurar)
-                {
-                    personaje.Vida = 100;
-
-                    var requestGuardar = new GuardarRequest
-                    {
-                        Nombre = personaje.Nombre,
-                        Vida = personaje.Vida,
-                    };
-
-                    await _personajeService.GuardarProgresoAsync(requestGuardar);
-                }
-            }
-
-            return Ok(personaje);
-        }
         [HttpPost("comida")]
         public IActionResult ConsumirComida([FromBody] ConsumirRequest request)
         {
@@ -136,7 +104,7 @@ namespace JuegoApi.Controllers
             {
                 return BadRequest("Faltan datos en la petición.");
             }
-            var resultado = _personajeService.ConsumirComida(request);
+            var resultado = _personajeServices.ConsumirComida(request);
 
             if (!resultado.Exito)
             {
@@ -154,7 +122,7 @@ namespace JuegoApi.Controllers
                 return BadRequest(new { error = "Faltan datos en la petición." });
             }
 
-            var resultado = _personajeService.EquiparItem(request);
+            var resultado = _personajeServices.EquiparItem(request);
 
             if (!resultado.Exito)
             {
@@ -162,6 +130,42 @@ namespace JuegoApi.Controllers
             }
 
             return Ok(new { mensaje = resultado.Mensaje });
+        }
+
+        [HttpGet("Clasificacion")]
+        public async Task<IActionResult> ObtenerClasificacion()
+        {
+            var ranking = new List<object>();
+
+            using (var conexion = new SqliteConnection(_connectionString))
+            {
+                await conexion.OpenAsync();
+                using var cmd = conexion.CreateCommand();
+
+             
+                cmd.CommandText = @"
+            SELECT nombre, nivel, oro, pasos, tipo
+            FROM Personajes 
+            ORDER BY nivel DESC, pasos DESC 
+            LIMIT 10;";
+
+                using (var reader = await cmd.ExecuteReaderAsync())
+                {
+                    while (await reader.ReadAsync())
+                    {
+                        ranking.Add(new
+                        {
+                            nombre = reader.GetString(0),
+                            nivel = reader.GetInt32(1),
+                            oro = reader.GetInt32(2),
+                            pasos = reader.GetInt32(3),
+                            tipo = reader.IsDBNull(4) ? "Aventurero" : reader.GetString(4)
+                        });
+                    }
+                }
+            }
+
+            return Ok(ranking);
         }
     }
 }

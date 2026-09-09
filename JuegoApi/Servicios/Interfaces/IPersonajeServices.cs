@@ -11,5 +11,6 @@ namespace JuegoApi.Servicios.Interfaces
         Task<(bool Exito, string Mensaje)> GuardarProgresoAsync(GuardarRequest peticion);
         (bool Exito, string Mensaje) ConsumirComida(ConsumirRequest request);
         (bool Exito, string Mensaje) EquiparItem(EquiparRequest request);
+        
     }
 }

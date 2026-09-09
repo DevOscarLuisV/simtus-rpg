@@ -26,25 +26,13 @@ namespace JuegoApi.Controllers
         [HttpGet("Enemigo")]
         public async Task<IActionResult> GenerarEnemigo([FromQuery] int nivelJugador = 1)
         {
-
-            int tierEnemigo = (nivelJugador / 10) + 1;
-
-  
-            int vidaBase = 5000;
-            int ataqueBase = 50;
-            int defensaBase = 20;
-            int expBase = 15;
-            int oroBase = 10;
-
-            int vidaEscalada = vidaBase * tierEnemigo;
-            int ataqueEscalado = ataqueBase * tierEnemigo;
-            int defensaEscalada = defensaBase * tierEnemigo;
-
-            int variacionVida = _random.Next(-200, 201);
-            int vidaFinal = vidaEscalada + variacionVida;
-
-            int experienciaFinal = (expBase * tierEnemigo) + _random.Next(0, 6);
-            int oroFinal = (oroBase * tierEnemigo) + _random.Next(0, 6);
+            int vidaBase = (nivelJugador * 20) + 30;
+            int ataqueEscalado = (nivelJugador * 4) + 6;
+            int defensaEscalada = (nivelJugador * 2) + 2;
+            int variacionVida = _random.Next(-5, 6);
+            int vidaFinal = vidaBase + variacionVida;
+            int experienciaFinal = (nivelJugador * 15) + 10 + _random.Next(0, 4);
+            int oroFinal = (nivelJugador * 10) + 5 + _random.Next(0, 4);
 
             string nombre = "Goblin";
 
@@ -77,7 +65,7 @@ namespace JuegoApi.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<ResultadoTurno>> RealizarTurno([FromBody] TurnoRequest request)
+        public async Task<ActionResult<ResultadoTurnoResponse>> RealizarTurno([FromBody] TurnoRequest request)
         {
             if (request == null || request.Enemigo == null || string.IsNullOrWhiteSpace(request.NombrePersonaje))
             {
@@ -89,7 +77,6 @@ namespace JuegoApi.Controllers
             int expActual = 0;
             int expMaxActual = 100;
             int nivelActual = 1;
-            string fechaUltimoCombate = "";
             string tipo = "";
 
             using (var conexion = new SqliteConnection(_connectionString))
@@ -105,7 +92,6 @@ namespace JuegoApi.Controllers
                        p.experiencia,
                        p.experiencia_max,
                        p.nivel,
-                       p.fecha_ultimo_combate,
                        IFNULL(c.poder, 0) as poder_arma,
                        IFNULL(c.defensa, 0) as defensa_armadura,
                        p.tipo
@@ -123,59 +109,27 @@ namespace JuegoApi.Controllers
                         jugadorCargado.Fuerza = reader.GetInt32(0);
                         jugadorCargado.VidaActual = reader.GetInt32(1);
                         int defensaBase = reader.GetInt32(2);
-
                         oroActual = reader.GetInt32(3);
                         expActual = reader.GetInt32(4);
                         expMaxActual = reader.GetInt32(5);
                         nivelActual = reader.GetInt32(6);
-                        fechaUltimoCombate = reader.IsDBNull(7) ? "" : reader.GetString(7);
-
                         int poderArma = Convert.ToInt32(reader["poder_arma"]);
                         int defensaArmadura = Convert.ToInt32(reader["defensa_armadura"]);
-
-                        tipo = reader.IsDBNull(10) ? "" : reader.GetString(10);
+                        tipo = reader.IsDBNull(9) ? "" : reader.GetString(9);
 
                         jugadorCargado.Poder = jugadorCargado.Fuerza + poderArma;
                         jugadorCargado.Defensa = defensaBase + defensaArmadura;
-
-                        if (jugadorCargado.VidaActual < 100)
-                        {
-                            bool debeCurarse = false;
-
-                            if (string.IsNullOrWhiteSpace(fechaUltimoCombate))
-                            {
-                                debeCurarse = true;
-                            }
-                            else if (DateTime.TryParse(fechaUltimoCombate, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out DateTime ultimoCombate))
-                            {
-                                double minutosPasados = Math.Abs((DateTime.Now - ultimoCombate).TotalMinutes);
-                                if (minutosPasados >= 5)
-                                {
-                                    debeCurarse = true;
-                                }
-                            }
-                            else
-                            {
-                                debeCurarse = false;
-                            }
-
-                            if (debeCurarse)
-                            {
-                                jugadorCargado.VidaActual = 100;
-                                Console.WriteLine("DEBUG: Curación activada porque pasó el tiempo suficiente.");
-                            }
-                        }
                     }
                     else
                     {
                         return NotFound($"No se encontró al personaje '{request.NombrePersonaje}'.");
                     }
                 }
-            } 
+            }
 
             if (tipo.Equals("Pacifista", StringComparison.OrdinalIgnoreCase))
             {
-                return Ok(new ResultadoTurno
+                return Ok(new ResultadoTurnoResponse
                 {
                     Mensaje = "Has hecho un juramento de no violencia. La clase Pacifista no puede atacar.",
                     BatallaTerminada = true,
@@ -191,7 +145,7 @@ namespace JuegoApi.Controllers
                 Enemigo = request.Enemigo
             };
 
-            ResultadoTurno resultado;
+            ResultadoTurnoResponse resultado;
             try
             {
                 resultado = _combateService.ProcesarTurno(turnoVerificado);
@@ -231,13 +185,14 @@ namespace JuegoApi.Controllers
                     else
                     {
                         resultado.SubioNivel = false;
-                        resultado.Mensaje += $" \nGanaste {request.OroGanado} de Oro y {request.ExpGanada} de EXP. Vida no restaurada (necesitas 5 min o subir de nivel).";
+                        resultado.Mensaje += $" \nGanaste {request.OroGanado} de Oro y {request.ExpGanada} de EXP.";
                     }
 
                     cmdUpdate.CommandText = @"
                     UPDATE Personajes 
-                    SET oro = $oro, experiencia = $exp, experiencia_max = $expMax, nivel = $nivel, vida = $vida, fecha_ultimo_combate = $fecha
+                    SET oro = $oro, experiencia = $exp, experiencia_max = $expMax, nivel = $nivel, vida = $vida
                     WHERE nombre = $nombre;";
+
                     cmdUpdate.Parameters.AddWithValue("$oro", oroActual);
                     cmdUpdate.Parameters.AddWithValue("$exp", expActual);
                     cmdUpdate.Parameters.AddWithValue("$expMax", expMaxActual);
@@ -247,12 +202,11 @@ namespace JuegoApi.Controllers
                 {
                     cmdUpdate.CommandText = @"
                     UPDATE Personajes 
-                    SET vida = $vida, fecha_ultimo_combate = $fecha
+                    SET vida = $vida
                     WHERE nombre = $nombre;";
                 }
 
                 cmdUpdate.Parameters.AddWithValue("$vida", nuevaVida);
-                cmdUpdate.Parameters.AddWithValue("$fecha", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
                 cmdUpdate.Parameters.AddWithValue("$nombre", request.NombrePersonaje);
 
                 await cmdUpdate.ExecuteNonQueryAsync();

@@ -1,6 +1,6 @@
 ﻿namespace JuegoApi.DTOs.Response
 {
-    public class ResultadoTurno
+    public class ResultadoTurnoResponse
     {
         public int VidaRestanteEnemigo { get; set; }
         public int VidaRestanteJugador { get; set; }

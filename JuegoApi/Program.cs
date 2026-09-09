@@ -13,25 +13,23 @@ namespace JuegoApi
             {
                 options.AddPolicy("PermitirTodo", policy =>
                 {
-                    policy.WithOrigins("http://localhost:4200")
-                  .AllowAnyMethod()
-                  .AllowAnyHeader();
+                    policy.SetIsOriginAllowed(_ => true)
+                          .AllowAnyMethod()
+                          .AllowAnyHeader();
                 });
             });
 
-            // Add services to the container.
             builder.Services.AddControllers();
 
-            // ---> REGISTRO DE SERVICIOS <---
             builder.Services.AddScoped<IPersonajeServices, PersonajeServices>();
             builder.Services.AddScoped<ICombateServices, CombateServices>();
             builder.Services.AddScoped<ICuentaServices, CuentaServices>();
             builder.Services.AddScoped<IInventarioServices, InventarioServices>();
+            builder.Services.AddScoped<ITiendaServices, TiendaServices>();
 
             // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
             builder.Services.AddEndpointsApiExplorer();
 
-            // ---> SOLUCIÓN A SWAGGER (ERROR 500) <---
             builder.Services.AddSwaggerGen(c =>
             {
                 c.CustomSchemaIds(type => type.FullName);
@@ -41,7 +39,6 @@ namespace JuegoApi
 
             app.UseCors("PermitirTodo");
 
-            // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
             {
                 app.UseSwagger();

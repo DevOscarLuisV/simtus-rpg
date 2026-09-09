@@ -40,6 +40,5 @@ namespace JuegoApi.Models
 
         public abstract int CalcularDaño();
 
-        public abstract int ProbabilidadEsquivar();
         }
 }

@@ -22,7 +22,6 @@ namespace JuegoApi.Servicios.Implementations
                 conexion.Open();
                 var cmd = conexion.CreateCommand();
 
-                // CONSULTA CORREGIDA: Sin pedir bono_ataque ni bono_defensa
                 cmd.CommandText = @"
                 SELECT 
                     p.id_personaje, p.nombre, p.nivel, p.experiencia, p.vida, p.oro, p.tipo, p.pasos, p.fuerza, p.agilidad, p.defensa, p.experiencia_max, 
@@ -45,7 +44,10 @@ namespace JuegoApi.Servicios.Implementations
                     {
                         string hashAlmacenado = reader.IsDBNull(12) ? string.Empty : reader[12].ToString()!;
 
-                        if (password != hashAlmacenado) return null;
+                        if (!BCrypt.Net.BCrypt.Verify(password, hashAlmacenado))
+                        {
+                            return null;
+                        }
 
                         var response = new PersonajeResponse
                         {
@@ -63,7 +65,6 @@ namespace JuegoApi.Servicios.Implementations
                             Experiencia_Max = reader.IsDBNull(11) ? 100 : Convert.ToInt32(reader[11])
                         };
 
-                        // LOS ÍNDICES CAMBIAN PORQUE QUITAMOS COLUMNAS DEL SELECT
                         if (!reader.IsDBNull(13))
                         {
                             response.ArmaEquipada = new Item

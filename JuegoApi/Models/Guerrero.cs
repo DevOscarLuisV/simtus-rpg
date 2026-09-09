@@ -27,11 +27,5 @@
             dano += AnilloEquipado?.BonoAtaque ?? 0;
             return dano;
         }
-
-        public override int ProbabilidadEsquivar()
-        {
-            int esquive = (Defensa * 2) + (Agilidad / 2);
-            return esquive;
-        }
     }
 }

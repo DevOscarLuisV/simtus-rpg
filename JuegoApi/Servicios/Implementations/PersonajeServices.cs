@@ -32,7 +32,6 @@ namespace JuegoApi.Servicios.Implementations
 
             Personaje nuevoPersonaje;
 
-            // 2. Instanciación de clase
             if (peticion.Clase.ToLower() == "guerrero")
             {
                 nuevoPersonaje = new Guerrero(peticion.Nombre);
@@ -52,7 +51,6 @@ namespace JuegoApi.Servicios.Implementations
                 {
                     conexion.Open();
 
-                    // 3. Verificación insensible a mayúsculas (LOWER)
                     var cmdCheck = conexion.CreateCommand();
                     cmdCheck.CommandText = "SELECT COUNT(1) FROM Personajes WHERE LOWER(nombre) = LOWER($nombre);";
                     cmdCheck.Parameters.AddWithValue("$nombre", peticion.Nombre);
@@ -60,7 +58,6 @@ namespace JuegoApi.Servicios.Implementations
                     if ((long)cmdCheck.ExecuteScalar() > 0)
                         return (false, $"El nombre '{peticion.Nombre}' ya está en uso.");
 
-                    // 4. Uso de Transacción para garantizar que ambos INSERT ocurran juntos o ninguno
                     using (var transaccion = conexion.BeginTransaction())
                     {
                         try
@@ -75,7 +72,7 @@ namespace JuegoApi.Servicios.Implementations
                         SELECT last_insert_rowid();";
 
                             cmdInsertCuenta.Parameters.AddWithValue("$nombre", peticion.Nombre);
-                            cmdInsertCuenta.Parameters.AddWithValue("$password", peticion.Password);
+                            cmdInsertCuenta.Parameters.AddWithValue("$password", passwordHash);
 
                             long cuentaId = (long)cmdInsertCuenta.ExecuteScalar();
 
@@ -127,7 +124,6 @@ namespace JuegoApi.Servicios.Implementations
                     conexion.Open();
                     var cmd = conexion.CreateCommand();
 
-                    // La consulta SQL se mantiene igual
                     cmd.CommandText = @"
                 SELECT 
                     p.id_personaje, p.nombre, p.nivel, p.experiencia, p.vida, p.oro, p.tipo, p.pasos, p.fuerza, p.agilidad, p.defensa, p.experiencia_max, 
@@ -152,7 +148,6 @@ namespace JuegoApi.Servicios.Implementations
                     {
                         if (reader.Read())
                         {
-                            // CORRECCIÓN: Uso de Convert.ToInt32() y .ToString() para evitar bloqueos por tipos de dato en SQLite
                             var response = new PersonajeResponse
                             {
                                 Id = reader.IsDBNull(0) ? 0 : Convert.ToInt32(reader[0]),
@@ -168,7 +163,7 @@ namespace JuegoApi.Servicios.Implementations
                                 Defensa = reader.IsDBNull(10) ? 0 : Convert.ToInt32(reader[10]),
                                 Experiencia_Max = reader.IsDBNull(11) ? 100 : Convert.ToInt32(reader[11]),
                                 Password = reader.IsDBNull(12) ? string.Empty : reader[12].ToString()!,
-                                FechaUltimoCombate = reader.IsDBNull(22) ? string.Empty : reader[22].ToString()!
+                                UltimaManzanaGratis = reader.IsDBNull(22) ? string.Empty : reader[22].ToString()!
                             };
 
                             if (!reader.IsDBNull(13))
@@ -210,17 +205,16 @@ namespace JuegoApi.Servicios.Implementations
             catch (Exception ex)
             {
                 Console.WriteLine($"[ERROR AL OBTENER PERSONAJE]: {ex.Message}");
-                return null; // Si ves este error en tu consola de C#, avísame qué dice exactamente
+                return null;
             }
         }
 
-        // 1. Agregamos 'async Task<...>' para que el servidor no se congele esperando a SQLite
+
         public async Task<(bool Exito, string Mensaje)> GuardarProgresoAsync(GuardarRequest peticion)
         {
             try
             {
-                // --- 1. LÓGICA DE NEGOCIO ---
-                // Creamos variables locales. NUNCA modificamos el objeto 'peticion' original.
+
                 int nivelFinal = peticion.Nivel;
                 int experienciaFinal = peticion.Experiencia;
                 int experienciaMaxFinal = peticion.Experiencia_Max;
@@ -238,14 +232,12 @@ namespace JuegoApi.Servicios.Implementations
 
                 if (subioDeNivel)
                 {
-                    // Nota: En producción esto se cambiaría por un _logger.LogInformation(...)
                     Console.WriteLine($"[NIVEL UP] {peticion.Nombre} alcanzó el nivel {nivelFinal}. Vida restaurada.");
                 }
 
-                // --- 2. ACCESO A DATOS ---
                 using (var conexion = new SqliteConnection(_connectionString))
                 {
-                    await conexion.OpenAsync(); // Abrimos conexión de forma asíncrona
+                    await conexion.OpenAsync(); 
 
                     string sql = @"
                 UPDATE Personajes 
@@ -262,7 +254,6 @@ namespace JuegoApi.Servicios.Implementations
 
                     using (var comando = new SqliteCommand(sql, conexion))
                     {
-                        // Pasamos los valores procesados en la lógica de negocio
                         comando.Parameters.AddWithValue("@Nombre", peticion.Nombre);
                         comando.Parameters.AddWithValue("@Nivel", nivelFinal);
                         comando.Parameters.AddWithValue("@Oro", peticion.Oro);
@@ -274,7 +265,6 @@ namespace JuegoApi.Servicios.Implementations
                         comando.Parameters.AddWithValue("@Defensa", peticion.Defensa);
                         comando.Parameters.AddWithValue("@Vida", vidaFinal);
 
-                        // Ejecutamos de forma asíncrona
                         int filasAfectadas = await comando.ExecuteNonQueryAsync();
 
                         if (filasAfectadas > 0)
@@ -290,7 +280,7 @@ namespace JuegoApi.Servicios.Implementations
             }
             catch (Exception ex)
             {
-                // Nota: En producción esto se cambiaría por un _logger.LogError(...)
+         
                 Console.WriteLine($"[ERROR DB] GuardarProgreso: {ex.Message}");
                 return (false, "Error interno al procesar el guardado de la partida.");
             }
@@ -392,7 +382,6 @@ namespace JuegoApi.Servicios.Implementations
                 {
                     try
                     {
-                        // 1. Obtener la información del objeto desde el Inventario y el Catálogo
                         var cmdCheck = conexion.CreateCommand();
                         cmdCheck.Transaction = transaccion;
 
@@ -424,27 +413,23 @@ namespace JuegoApi.Servicios.Implementations
                             }
                         }
 
-                        // 2. Validar que no sea un objeto consumible
                         if (tipoObjeto == (int)TipoItem.Consumible)
                         {
                             transaccion.Rollback();
                             return (false, "No puedes equipar un objeto consumible.");
                         }
 
-                        // 3. Determinar qué columna de la tabla Personajes vamos a actualizar
-                        // 3. Determinar qué columna de la tabla Personajes vamos a actualizar
                         string columnaUpdate = "";
 
-                        // Ajusta estos números según los ID o valores que uses para 'tipo' en tu Catalogo_Objetos
-                        if (tipoObjeto == 1) // Supongamos que 1 = Arma
+                        if (tipoObjeto == 1) 
                         {
                             columnaUpdate = "arma_equipada_id";
                         }
-                        else if (tipoObjeto == 2) // Supongamos que 2 = Pechera
+                        else if (tipoObjeto == 2) 
                         {
                             columnaUpdate = "pechera_equipada_id";
                         }
-                        else if (tipoObjeto == 3) // Supongamos que 3 = Anillo
+                        else if (tipoObjeto == 3) 
                         {
                             columnaUpdate = "anillo_equipado_id";
                         }
@@ -454,12 +439,9 @@ namespace JuegoApi.Servicios.Implementations
                             return (false, "Este tipo de objeto no se puede equipar.");
                         }
 
-                        // 4. Actualizar SOLO la columna correspondiente
                         var cmdEquipar = conexion.CreateCommand();
                         cmdEquipar.Transaction = transaccion;
 
-                        // NOTA: Se inyecta 'columnaUpdate' directamente en el string porque los nombres de 
-                        // columnas no se pueden pasar como parámetros ($) en SQLite.
                         cmdEquipar.CommandText = $@"
                             UPDATE Personajes 
                             SET {columnaUpdate} = $idObjeto 
@@ -479,6 +461,82 @@ namespace JuegoApi.Servicios.Implementations
                         return (false, $"Error al equipar: {ex.Message}");
                     }
                 }
+            }
+            
+        }
+
+        public (bool Exito, string Mensaje) EntregarManzanaGratis(string nombre)
+        {
+            string fechaActual = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+
+            try
+            {
+                using (var connection = new SqliteConnection(_connectionString))
+                {
+                    connection.Open();
+
+                    using (var transaction = connection.BeginTransaction())
+                    {
+                       
+                        string queryVerificar = @"
+                    SELECT Cantidad 
+                    FROM Inventario 
+                    WHERE Nombre = @nombre AND ItemNombre = 'Manzana';";
+
+                        bool tieneManzanas = false;
+                        using (var cmdVerificar = new SqliteCommand(queryVerificar, connection, transaction))
+                        {
+                            cmdVerificar.Parameters.AddWithValue("@nombre", nombre);
+                            var result = cmdVerificar.ExecuteScalar();
+                            if (result != null)
+                            {
+                                tieneManzanas = true;
+                            }
+                        }
+
+                        string queryInventario;
+                        if (tieneManzanas)
+                        {
+                            queryInventario = @"
+                        UPDATE Inventario 
+                        SET Cantidad = Cantidad + 1 
+                        WHERE PersonajeNombre = @nombre AND ItemNombre = 'Manzana';";
+                        }
+                        else
+                        {
+
+                            queryInventario = @"
+                        INSERT INTO Inventario (PersonajeNombre, ItemNombre, Cantidad) 
+                        VALUES (@nombre, 'Manzana', 1);";
+                        }
+
+                        using (var cmdInv = new SqliteCommand(queryInventario, connection, transaction))
+                        {
+                            cmdInv.Parameters.AddWithValue("@nombre", nombre);
+                            cmdInv.ExecuteNonQuery();
+                        }
+
+                        string queryPersonaje = @"
+                    UPDATE Personajes 
+                    SET ultima_manzana_gratis = @fecha 
+                    WHERE Nombre = @nombre;";
+
+                        using (var cmdPer = new SqliteCommand(queryPersonaje, connection, transaction))
+                        {
+                            cmdPer.Parameters.AddWithValue("@fecha", fechaActual);
+                            cmdPer.Parameters.AddWithValue("@nombre", nombre);
+                            cmdPer.ExecuteNonQuery();
+                        }
+
+                        transaction.Commit();
+                  
+                        return (true, "¡Has reclamado tu manzana gratis!");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return (false, $"Error al entregar manzana: {ex.Message}");
             }
         }
     }

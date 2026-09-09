@@ -24,11 +24,5 @@
             int dano = Fuerza;
             return dano;
         }
-
-        public override int ProbabilidadEsquivar()
-        {
-            int esquive = Defensa;
-            return esquive;
-        }
     }
 }
