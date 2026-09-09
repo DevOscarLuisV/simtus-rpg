@@ -13,7 +13,7 @@ export class PersonajeService {
   constructor(private http: HttpClient) {}
 
   async sincronizarConServidor(nombre: string): Promise<any> {
-    const url = `${this.url}/personaje/nombre`;
+    const url = `${this.url}/personaje/${nombre}`;
       return firstValueFrom(this.http.get<any>(url));
     }
 

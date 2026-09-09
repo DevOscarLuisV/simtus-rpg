@@ -36,14 +36,13 @@ export class InicioComponent implements OnInit {
     defensa: 0,
     vida: 100
   };
-  personajeService: any;
 
   constructor(
     private http: HttpClient,
     private cdr: ChangeDetectorRef,
     private inventarioService: InventarioService,
     private botinService: BotinService,
-    private personajeServices: PersonajeService
+    private personajeService: PersonajeService
   ) {}
 
   ngOnInit() {
@@ -64,17 +63,17 @@ export class InicioComponent implements OnInit {
     }
   }
 
-  guardarProgresoSilenciosamente = () => {
+   guardarProgresoSilenciosamente = async () => {
     if (this.player.nombre === 'Invitado') return;
 
-    this.personajeService.guardarProgreso(this.player).subscribe({
-      next: () => {},
-      error: (err: any) => {
-        this.mensajeAleatorio = "Error de conexión: Tu progreso no se está auto-guardando.";
-        this.colorRareza = 'text-red-500';
-        this.cdr.detectChanges();
-      }
-    });
+    try {
+      await this.personajeService.guardarProgreso(this.player);
+    
+    } catch (err: any) {
+      this.mensajeAleatorio = "Error de conexión: Tu progreso no se está auto-guardando.";
+      this.colorRareza = 'text-red-500';
+      this.cdr.detectChanges();
+    }
   }
 
   cambiarVista(nuevaVista: string) {
@@ -111,17 +110,22 @@ export class InicioComponent implements OnInit {
   async sincronizarConServidor(nombrePersonaje: string) {
     try {
       const personaje = await this.personajeService.sincronizarConServidor(nombrePersonaje);
-      // Personaje sincronizado exitosamente (UI cubierta por cargarPartida)
-    } catch (error: any) {
-      if (error instanceof HttpErrorResponse && error.status === 404) {
-        this.mensajeAleatorio = 'El personaje no existe. Redirigiendo a creación...';
-        this.colorRareza = 'text-yellow-500';
-        this.cdr.detectChanges();
-      } else {
-        this.mensajeAleatorio = 'Error inesperado al sincronizar con el servidor.';
-        this.colorRareza = 'text-red-500';
+      // Si la sincronización es exitosa, puedes actualizar los datos del player con lo que trajo el servidor
+      if (personaje) {
+        this.player = { ...this.player, ...personaje };
         this.cdr.detectChanges();
       }
+    } catch (error: any) {
+      console.error("Detalle del error al sincronizar:", error); // 👈 Esto te dirá la verdad en la consola F12
+
+      if (error instanceof HttpErrorResponse && error.status === 404) {
+        this.mensajeAleatorio = 'El personaje no existe en el servidor. Redirigiendo...';
+        this.colorRareza = 'text-yellow-500';
+      } else {
+        this.mensajeAleatorio = 'Error de conexión con el servidor backend.';
+        this.colorRareza = 'text-red-500';
+      }
+      this.cdr.detectChanges();
     }
   }
 
